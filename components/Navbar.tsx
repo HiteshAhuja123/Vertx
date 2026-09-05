@@ -12,11 +12,27 @@ export default function Navbar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState('');
   const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+
+  const {
+    user,
+    logout,
+    cart,
+    isCartOpen,
+    openCart,
+    closeCart,
+    removeFromCart,
+    updateCartQuantity,
+    couponCode,
+    discountPercent,
+    applyCoupon,
+    removeCoupon,
+    theme,
+    toggleTheme
+  } = useStore();
 
   // Lock body scrolling when drawer or mobile menu is open, and support Escape key
   React.useEffect(() => {
@@ -28,7 +44,7 @@ export default function Navbar() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsCartOpen(false);
+        closeCart();
         setIsMobileMenuOpen(false);
       }
     };
@@ -38,6 +54,7 @@ export default function Navbar() {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCartOpen, isMobileMenuOpen]);
 
   const navLinks = [
@@ -58,20 +75,6 @@ export default function Navbar() {
     }
     return pathname === href;
   };
-
-  const { 
-    user, 
-    logout, 
-    cart, 
-    removeFromCart, 
-    updateCartQuantity, 
-    couponCode,
-    discountPercent,
-    applyCoupon,
-    removeCoupon,
-    theme,
-    toggleTheme
-  } = useStore();
 
   const cartSubtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const discountAmount = Math.round(cartSubtotal * (discountPercent / 100));
@@ -197,8 +200,8 @@ export default function Navbar() {
             )}
 
             {/* Shopping Cart Trigger */}
-            <button 
-              onClick={() => setIsCartOpen(true)}
+            <button
+              onClick={openCart}
               title="Shopping Cart"
               className="text-vortx-gray hover:text-vortx-white transition relative"
             >
@@ -302,9 +305,9 @@ export default function Navbar() {
       {isCartOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden">
           {/* Backdrop Overlay */}
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
-            onClick={() => setIsCartOpen(false)}
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            onClick={closeCart}
           />
 
           <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
@@ -312,8 +315,8 @@ export default function Navbar() {
               {/* Cart Header */}
               <div className="px-6 py-5 bg-vortx-gray-dark border-b border-vortx-white/10 flex items-center justify-between">
                 <span className="font-sans text-base font-bold tracking-widest text-vortx-white">YOUR GEAR ({totalItemsCount})</span>
-                <button 
-                  onClick={() => setIsCartOpen(false)}
+                <button
+                  onClick={closeCart}
                   aria-label="Close Shopping Cart"
                   className="p-1 hover:bg-vortx-white/10 rounded transition text-vortx-gray hover:text-vortx-white"
                 >
@@ -349,9 +352,9 @@ export default function Navbar() {
                   <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
                     <ShoppingBag className="w-12 h-12 text-vortx-gray/40 stroke-[1]" />
                     <p className="font-sans text-sm font-bold tracking-wider text-vortx-gray">YOUR CART IS EMPTY</p>
-                    <Link 
+                    <Link
                       href="/shop"
-                      onClick={() => setIsCartOpen(false)}
+                      onClick={closeCart}
                       className="inline-block px-6 py-2.5 bg-vortx-white text-vortx-black font-sans text-xs font-bold tracking-widest hover:bg-vortx-white/90 active:scale-95 transition"
                     >
                       BROWSE CATALOG
@@ -474,9 +477,9 @@ export default function Navbar() {
                   </div>
 
                   {/* Checkout CTA */}
-                  <Link 
+                  <Link
                     href={user ? "/checkout" : "/auth?redirect=checkout"}
-                    onClick={() => setIsCartOpen(false)}
+                    onClick={closeCart}
                     className="block w-full py-3.5 bg-vortx-white text-vortx-black font-sans text-xs sm:text-sm font-bold tracking-widest hover:bg-vortx-white/90 transition text-center"
                   >
                     PROCEED TO CHECKOUT

@@ -185,6 +185,7 @@ interface StoreContextType {
   orders: Order[];
   allOrders: Order[]; // For Admin View
   cart: CartItem[];
+  isCartOpen: boolean; // Cart drawer visibility — lives here so addToCart() can pop it open
   wishlist: string[]; // List of product IDs
   preOrderMode: boolean; // Global Catalog toggle for testing (In Stock vs Pre-order)
   authLoading: boolean; // Loading state during auth operations
@@ -204,6 +205,8 @@ interface StoreContextType {
   removeFromCart: (variantId: string) => void;
   updateCartQuantity: (variantId: string, quantity: number) => void;
   clearCart: () => void;
+  openCart: () => void;
+  closeCart: () => void;
   
   // Coupon
   couponCode: string;
@@ -240,6 +243,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [couponCode, setCouponCode] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
@@ -467,8 +471,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { ...item, quantity }];
     });
+    setIsCartOpen(true); // Pop the drawer so the shopper sees what just landed in the cart
     logAutomation('SYSTEM', `⚙️ Cart Item Added: ${item.name} (${item.size}/${item.color}) x ${quantity}`);
   };
+
+  const openCart = () => setIsCartOpen(true);
+  const closeCart = () => setIsCartOpen(false);
 
   const removeFromCart = (variantId: string) => {
     setCart(prev => prev.filter(item => item.variantId !== variantId));
@@ -725,6 +733,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       orders,
       allOrders,
       cart,
+      isCartOpen,
       wishlist,
       preOrderMode,
       theme,
@@ -740,6 +749,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       removeFromCart,
       updateCartQuantity,
       clearCart,
+      openCart,
+      closeCart,
       couponCode,
       discountPercent,
       applyCoupon,
