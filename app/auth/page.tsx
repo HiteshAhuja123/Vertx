@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useStore } from '@/components/StoreContext';
-import { Smartphone, Mail, ArrowRight, Check } from 'lucide-react';
+import { Smartphone, Mail, ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
 
 function AuthPortalContent() {
   const router = useRouter();
@@ -21,7 +21,9 @@ function AuthPortalContent() {
   // Prefilled only in non-production builds, to back the OTP demo path against the
   // seeded sandbox admin account — a real customer's form never arrives pre-filled.
   const [password, setPassword] = useState(process.env.NODE_ENV !== 'production' ? 'warriorpass1' : '');
-  
+  // Shared toggle — signup and login password fields never render at the same time (separate tabs)
+  const [showPassword, setShowPassword] = useState(false);
+
   // OTP Verification
   const [otpSent, setOtpSent] = useState(false);
   const [otpVal, setOtpVal] = useState('');
@@ -247,15 +249,25 @@ function AuthPortalContent() {
           {!isLoginTab && (
             <div>
               <label htmlFor="auth-signup-password" className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase mb-2.5">PASSWORD</label>
-              <input
-                id="auth-signup-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="CREATE PASSWORD (MIN 6 CHARS)"
-                className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3.5 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/50"
-                required
-              />
+              <div className="relative">
+                <input
+                  id="auth-signup-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="CREATE PASSWORD (MIN 6 CHARS)"
+                  className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3.5 pr-12 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/50"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-vortx-gray hover:text-vortx-white transition"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           )}
 
@@ -303,15 +315,25 @@ function AuthPortalContent() {
                     <label htmlFor="auth-login-password" className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase">PASSWORD</label>
                     <button type="button" className="text-2xs text-vortx-gray hover:text-vortx-white font-medium underline">Forgot?</button>
                   </div>
-                  <input
-                    id="auth-login-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="ENTER PASSWORD"
-                    className="w-full bg-vortx-black border border-vortx-white/20 px-3.5 py-2.5 text-xs text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
-                    required
-                  />
+                  <div className="relative">
+                    <input
+                      id="auth-login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="ENTER PASSWORD"
+                      className="w-full bg-vortx-black border border-vortx-white/20 px-3.5 py-2.5 pr-10 text-xs text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-vortx-gray hover:text-vortx-white transition"
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
               )}
             </>
