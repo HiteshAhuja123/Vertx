@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/api/'],
+      disallow: ['/admin', '/api/', '/checkout', '/profile', '/auth'],
     },
     sitemap: 'https://vortx.fit/sitemap.xml',
   };

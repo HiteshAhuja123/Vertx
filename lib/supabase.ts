@@ -873,23 +873,12 @@ export async function validateCoupon(code: string): Promise<{ valid: boolean; di
       : { valid: false, discount_percent: 0 };
   }
 
-  const { data, error } = await supabase
-    .from('coupons')
-    .select('*')
-    .ilike('code', code)
-    .eq('is_active', true)
-    .single();
-
-  if (error || !data) {
+  // Coupons are not publicly listable; the validate_coupon RPC returns only the percent.
+  const { data, error } = await supabase.rpc('validate_coupon', { p_code: code });
+  if (error || typeof data !== 'number') {
     return { valid: false, discount_percent: 0 };
   }
-
-  // Check expiry
-  if (data.valid_until && new Date(data.valid_until) < new Date()) {
-    return { valid: false, discount_percent: 0 };
-  }
-
-  return { valid: true, discount_percent: data.discount_percent };
+  return { valid: true, discount_percent: data };
 }
 
 // ---- WISHLIST FUNCTIONS ----
@@ -1125,7 +1114,15 @@ export async function createSupabaseProduct(productData: {
     .select()
     .single();
 
-  if (pError) throw pError;
+  if (pError) {
+    if ((pError as { code?: string }).code === '23505') {
+      throw new Error('A product with this name already exists. Please use a different name.');
+    }
+    throw pError;
+  }
+
+  // If variants/images fail, remove the half-created product instead of leaving an empty one behind.
+  const rollback = async () => { await supabase.from('products').delete().eq('id', product.id); };
 
   // 2. Insert variants
   if (productData.variants && productData.variants.length > 0) {
@@ -1137,7 +1134,7 @@ export async function createSupabaseProduct(productData: {
       sku: v.sku
     }));
     const { error: vError } = await supabase.from('product_variants').insert(variantRows);
-    if (vError) throw vError;
+    if (vError) { await rollback(); throw vError; }
   }
 
   // 3. Insert images
@@ -1148,10 +1145,60 @@ export async function createSupabaseProduct(productData: {
       display_order: idx
     }));
     const { error: imgError } = await supabase.from('product_images').insert(imageRows);
-    if (imgError) throw imgError;
+    if (imgError) { await rollback(); throw imgError; }
   }
 
   return product;
+}
+
+/** Edit price, MRP, description and per-variant stock of an existing product. */
+export async function updateSupabaseProduct(
+  productId: string,
+  patch: {
+    description: string;
+    price: number;
+    mrp: number;
+    variants: { id: string; stock: number }[];
+  }
+): Promise<void> {
+  if (patch.price <= 0 || patch.mrp <= 0 || patch.price > patch.mrp) {
+    throw new Error('Price must be greater than 0 and not higher than MRP.');
+  }
+  if (patch.variants.some(v => !Number.isInteger(v.stock) || v.stock < 0)) {
+    throw new Error('Stock must be a whole number, 0 or more.');
+  }
+  const discount = Math.round(((patch.mrp - patch.price) / patch.mrp) * 100);
+
+  if (!isSupabaseConfigured) {
+    const next = mockDb.getProducts().map(p =>
+      p.id !== productId
+        ? p
+        : {
+            ...p,
+            description: patch.description,
+            price: patch.price,
+            mrp: patch.mrp,
+            discount_percent: discount,
+            variants: p.variants.map(v => {
+              const upd = patch.variants.find(u => u.id === v.id);
+              return upd ? { ...v, stock: upd.stock } : v;
+            }),
+          }
+    );
+    mockDb.saveProducts(next);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({ description: patch.description, price: patch.price, mrp: patch.mrp, discount_percent: discount })
+    .eq('id', productId);
+  if (error) throw error;
+
+  for (const v of patch.variants) {
+    const { error: vErr } = await supabase.from('product_variants').update({ stock: v.stock }).eq('id', v.id);
+    if (vErr) throw vErr;
+  }
 }
 
 export async function deleteSupabaseProduct(productId: string): Promise<void> {

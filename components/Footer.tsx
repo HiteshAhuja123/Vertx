@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useStore } from './StoreContext';
-import { logAutomation } from '@/lib/email';
 import { ArrowRight, Instagram, Phone, Mail, Clock } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { CreatorCredit } from '@/components/ui/CreatorCredit';
@@ -13,16 +12,29 @@ export default function Footer() {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const { applyCoupon } = useStore();
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInput.trim()) return;
+  const [subscribeError, setSubscribeError] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
 
-    // Simulate database write & email send
-    logAutomation('EMAIL', `✉️ Newsletter Confirmation sent to ${emailInput}. Special 10% coupon WELCOME10 attached.`);
-    logAutomation('WHATSAPP', `💬 Broadcast alert: Registered newsletter lead from ${emailInput}.`);
-    
-    setIsSubscribed(true);
-    setEmailInput('');
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailInput.trim() || subscribing) return;
+    setSubscribing(true);
+    setSubscribeError('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'newsletter', email: emailInput }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not subscribe.');
+      setIsSubscribed(true);
+      setEmailInput('');
+    } catch (err) {
+      setSubscribeError(err instanceof Error ? err.message : 'Could not subscribe.');
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   const footerLinks = {
@@ -38,9 +50,10 @@ export default function Footer() {
       { label: 'Size Guide & FAQs', href: '/about#faq' },
     ],
     legal: [
-      { label: 'Privacy Policy', href: '#' },
-      { label: 'Terms & Conditions', href: '#' },
-      { label: 'Return & Refund Policy', href: '#' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms & Conditions', href: '/terms' },
+      { label: 'Return & Refund Policy', href: '/refund-policy' },
+      { label: 'Shipping Policy', href: '/shipping-policy' },
     ]
   };
 
@@ -104,7 +117,7 @@ export default function Footer() {
               {isSubscribed ? (
                 <div className="border border-vortx-white/20 p-3 bg-vortx-white/5">
                   <p className="text-2xs font-mono text-vortx-white uppercase font-bold tracking-wider">
-                    SUCCESS. Code WELCOME10 activated.
+                    CHECK YOUR EMAIL. CODE WELCOME10 SENT.
                   </p>
                 </div>
               ) : (
@@ -117,10 +130,13 @@ export default function Footer() {
                     className="w-full bg-transparent border-none text-xs text-vortx-white focus:outline-none placeholder:text-vortx-gray/50 py-2 font-mono"
                     required
                   />
-                  <button type="submit" className="text-vortx-gray hover:text-vortx-white transition pl-2">
+                  <button type="submit" disabled={subscribing} className="text-vortx-gray hover:text-vortx-white transition pl-2 disabled:opacity-50">
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
+              )}
+              {subscribeError && !isSubscribed && (
+                <p className="text-2xs font-mono text-vortx-red">{subscribeError}</p>
               )}
             </div>
           </div>

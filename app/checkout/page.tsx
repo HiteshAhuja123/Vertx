@@ -6,6 +6,7 @@ import { useStore, Address } from '@/components/StoreContext';
 import { ShieldCheck, Plus, CreditCard, Landmark, Truck, Wallet, Check, AlertTriangle, X } from 'lucide-react';
 import { formatPrice } from '@/products';
 import { Modal } from '@/components/ui/Modal';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -16,7 +17,8 @@ export default function CheckoutPage() {
     addAddress, 
     placeOrder, 
     couponCode, 
-    discountPercent 
+    discountPercent,
+    completeOnlineOrder
   } = useStore();
 
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -24,9 +26,7 @@ export default function CheckoutPage() {
   
   // Modals and simulators
   const [showAddressModal, setShowAddressModal] = useState(false);
-  const [showRazorpayModal, setShowRazorpayModal] = useState(false);
   const [razorpayLoading, setRazorpayLoading] = useState(false);
-  const [razorpayError, setRazorpayError] = useState('');
 
   // Inline error state validation
   const [addressError, setAddressError] = useState('');
@@ -73,7 +73,7 @@ export default function CheckoutPage() {
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const discount = Math.round(subtotal * (discountPercent / 100));
-  const shipping = subtotal > 3000 ? 0 : 250;
+  const shipping = (subtotal - discount) > 3000 ? 0 : 250;
   const total = subtotal - discount + shipping;
 
   const handleAddNewAddress = (e: React.FormEvent) => {
@@ -149,10 +149,16 @@ export default function CheckoutPage() {
   };
 
   const handleOrderSubmission = async () => {
+    // Guard against double-clicks creating two orders.
+    if (razorpayLoading) return;
+
     if (!selectedAddressId) {
       setCheckoutError('Please select or add a shipping address.');
       return;
     }
+
+    setCheckoutError('');
+    setRazorpayLoading(true);
 
     if (paymentMethod === 'cod') {
       try {
@@ -160,105 +166,113 @@ export default function CheckoutPage() {
         router.push(`/profile?success=true&order=${orderNum}`);
       } catch (err: any) {
         setCheckoutError(err.message || 'Error processing order.');
+        setRazorpayLoading(false);
       }
       return;
     }
 
-    setCheckoutError('');
-    setRazorpayLoading(true);
+    if (!isSupabaseConfigured) {
+      setCheckoutError('Online payments are unavailable right now. Please choose Cash on Delivery.');
+      setRazorpayLoading(false);
+      return;
+    }
+
+    let createdOrderId: string | null = null;
+    let paymentSettled = false;
 
     try {
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded) {
-        setCheckoutError('Failed to load Razorpay payment SDK. Please check your network connection.');
-        setRazorpayLoading(false);
-        return;
+        throw new Error('Failed to load the payment SDK. Please check your network connection.');
       }
 
-      // 1. Create Razorpay order on backend
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('Your session has expired. Please log in again.');
+      const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` };
+
+      // 1. The server creates the order + Razorpay order. The amount is never sent from here.
       const res = await fetch('/api/razorpay/create-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: total }),
+        headers: authHeaders,
+        body: JSON.stringify({
+          addressId: selectedAddressId,
+          couponCode: couponCode || undefined,
+          paymentMethod,
+          items: cart.map(c => ({ productVariantId: c.variantId, quantity: c.quantity })),
+        }),
       });
-
       const orderData = await res.json();
       if (!res.ok || orderData.error) {
-        throw new Error(orderData.error || 'Failed to initialize payment gateway.');
+        throw new Error(orderData.error || 'Failed to initialize payment.');
       }
+      createdOrderId = orderData.orderId;
 
-      const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_key_id';
-
-      // Fallback to simulation modal if running with placeholder test key
-      if (keyId === 'rzp_test_key_id' || orderData.isSimulated) {
-        setShowRazorpayModal(true);
-        setRazorpayLoading(false);
-        return;
-      }
-
-      // 2. Launch Razorpay SDK Popup Modal
-      const options = {
-        key: keyId,
+      // 2. Open Razorpay Checkout.
+      const rzp = new (window as any).Razorpay({
+        key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'VORTX Activewear',
-        description: 'Payment for order',
-        order_id: orderData.id,
+        description: `Order ${orderData.orderNumber}`,
+        order_id: orderData.razorpayOrderId,
         prefill: {
           name: user?.fullName || '',
           email: user?.email || '',
           contact: addresses.find(a => a.id === selectedAddressId)?.phone || user?.phone || '',
         },
-        theme: {
-          color: '#000000',
-        },
-        handler: async function (response: any) {
+        theme: { color: '#000000' },
+        handler: async (response: any) => {
+          paymentSettled = true;
           try {
-            // 3. Verify Payment Signature on server
+            // 3. Server verifies the signature, confirms with Razorpay and marks the order paid.
+            const { data: fresh } = await supabase.auth.getSession();
             const verifyRes = await fetch('/api/razorpay/verify-payment', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${fresh.session?.access_token || accessToken}`,
+              },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
               }),
             });
-
             const verifyData = await verifyRes.json();
-            if (verifyData.success) {
-              const orderNum = await placeOrder(paymentMethod, selectedAddressId);
-              router.push(`/profile?success=true&order=${orderNum}`);
-            } else {
-              setCheckoutError(verifyData.error || 'Payment signature verification failed.');
+            if (!verifyData.success) {
+              throw new Error(verifyData.error || 'Payment verification failed.');
             }
+            await completeOnlineOrder();
+            router.push(`/profile?success=true&order=${orderData.orderNumber}`);
           } catch (err: any) {
-            setCheckoutError(err.message || 'Payment verification error.');
+            // Money may have been taken: do NOT cancel. The webhook will still confirm the order.
+            setCheckoutError(
+              `${err.message || 'We could not confirm your payment.'} If you were charged, your order ${orderData.orderNumber} will be confirmed automatically — do not pay again.`
+            );
+            setRazorpayLoading(false);
           }
         },
         modal: {
-          ondismiss: function () {
+          ondismiss: async () => {
+            if (paymentSettled) return;
+            // Popup closed without paying: release the reserved stock.
+            await supabase.rpc('cancel_my_pending_order', { p_order_id: createdOrderId });
+            setCheckoutError('Payment was cancelled. You have not been charged.');
             setRazorpayLoading(false);
           },
         },
-      };
-
-      const razorpayInstance = new (window as any).Razorpay(options);
-      razorpayInstance.open();
-      setRazorpayLoading(false);
+      });
+      rzp.on('payment.failed', (resp: any) => {
+        setCheckoutError(resp?.error?.description || 'Payment failed. You can try again.');
+      });
+      rzp.open();
     } catch (err: any) {
+      if (createdOrderId && !paymentSettled) {
+        await supabase.rpc('cancel_my_pending_order', { p_order_id: createdOrderId });
+      }
       setCheckoutError(err.message || 'Error processing payment request.');
       setRazorpayLoading(false);
-    }
-  };
-
-  const handleSimulatedPaymentSuccess = async () => {
-    try {
-      const orderNum = await placeOrder(paymentMethod, selectedAddressId);
-      setShowRazorpayModal(false);
-      router.push(`/profile?success=true&order=${orderNum}`);
-    } catch (err: any) {
-      setRazorpayError(err.message || 'Payment simulation failed to save');
     }
   };
 
@@ -435,9 +449,10 @@ export default function CheckoutPage() {
 
               <button
                 onClick={handleOrderSubmission}
-                className="w-full py-4 bg-vortx-white text-vortx-black font-sans text-base font-bold tracking-widest hover:bg-vortx-white/90 transition"
+                disabled={razorpayLoading}
+                className="w-full py-4 bg-vortx-white text-vortx-black font-sans text-base font-bold tracking-widest hover:bg-vortx-white/90 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {paymentMethod === 'cod' ? 'CONFIRM ORDER' : 'PAY & PLACE ORDER'}
+                {razorpayLoading ? 'PROCESSING…' : paymentMethod === 'cod' ? 'CONFIRM ORDER' : 'PAY & PLACE ORDER'}
               </button>
             </div>
           </div>
@@ -561,76 +576,6 @@ export default function CheckoutPage() {
           </form>
       </Modal>
 
-      {/* RAZORPAY PAYMENT GATEWAY DIALOG SIMULATOR — intentionally styled to mimic Razorpay's
-          own checkout widget rather than VORTX's token palette, since it represents a foreign,
-          embedded surface. Only rendered when running against placeholder/dev payment keys. */}
-      <Modal open={showRazorpayModal} onClose={() => setShowRazorpayModal(false)} backdropClassName="bg-black/85" dismissible={false}>
-          <div className="relative w-full max-w-md bg-[#1a1c24] border border-[#2f3242] p-6 text-white rounded-lg shadow-2xl flex flex-col animate-in zoom-in-95 duration-200">
-            {/* Razorpay branding header */}
-            <div className="flex justify-between items-center border-b border-[#2f3242] pb-4 mb-4">
-              <div className="flex flex-col">
-                <span className="text-xs text-amber-400 uppercase tracking-wider font-bold font-mono">Test Mode — No live key configured</span>
-                <span className="text-lg font-extrabold font-sans text-white">VORTX ACTIVEWEAR</span>
-              </div>
-              <button 
-                onClick={() => setShowRazorpayModal(false)}
-                className="text-gray-400 hover:text-white transition"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            {razorpayLoading ? (
-              <div className="h-60 flex flex-col items-center justify-center space-y-3 font-mono text-xs">
-                <div className="w-10 h-10 border-2 border-t-blue-500 border-gray-700 rounded-full animate-spin" />
-                <span className="text-gray-400 animate-pulse uppercase">Authenticating connection API keys...</span>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {razorpayError && (
-                  <div className="p-3.5 border border-red-500/20 bg-red-500/5 text-red-400 text-xs sm:text-sm font-medium rounded flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                    <span>{razorpayError}</span>
-                  </div>
-                )}
-                
-                {/* Simulated Order Details */}
-                <div className="p-4 bg-[#232635] rounded space-y-2.5 font-mono text-sm sm:text-base text-gray-300">
-                  <div className="flex justify-between">
-                    <span>Transaction Amount:</span>
-                    <span className="text-white font-bold">{formatPrice(total)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Payment Mode:</span>
-                    <span className="text-white font-bold uppercase">{paymentMethod}</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-gray-500 border-t border-[#2f3242] pt-2">
-                    <span>Mode:</span>
-                    <span>Sandbox simulation — no real charge</span>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-center">
-                  <p className="text-xs sm:text-sm text-gray-400 leading-relaxed font-sans">
-                    Choose one of the simulation triggers below to complete testing the Razorpay webhook callbacks.
-                  </p>
-                  <button
-                    onClick={handleSimulatedPaymentSuccess}
-                    className="w-full py-4 bg-blue-600 hover:bg-blue-500 font-sans text-sm sm:text-base font-bold text-white rounded transition shadow-lg shadow-blue-600/10 uppercase"
-                  >
-                    Simulate Payment Success
-                  </button>
-                  <button
-                    onClick={() => setRazorpayError('Payment declined by issuer bank (Simulated Failure).')}
-                    className="w-full py-3 border border-[#3e425a] hover:bg-gray-800 text-xs sm:text-sm font-sans font-bold text-gray-400 rounded transition"
-                  >
-                    Simulate Payment Failure
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-      </Modal>
 
     </div>
   );

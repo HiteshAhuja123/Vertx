@@ -1,72 +1,102 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { getBearerToken, getRazorpay, getServiceClient, getUserClient } from '@/lib/server/clients';
+import { rateLimit } from '@/lib/server/rate-limit';
+import { sendOrderConfirmation } from '@/lib/server/mailer';
 
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
+}
+
+/**
+ * Verifies the checkout signature, then confirms the payment with Razorpay
+ * (amount + status) before marking the order paid. The webhook does the same
+ * independently, so whichever arrives first wins and the other is a no-op.
+ */
 export async function POST(req: Request) {
+  const token = getBearerToken(req);
+  if (!token) return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
+
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) {
+    console.error('[verify-payment] RAZORPAY_KEY_SECRET missing');
+    return NextResponse.json({ success: false, error: 'Payment gateway is not configured' }, { status: 500 });
+  }
+
+  const { data: userData, error: userError } = await getUserClient(token).auth.getUser(token);
+  if (userError || !userData.user) {
+    return NextResponse.json({ success: false, error: 'Invalid or expired session' }, { status: 401 });
+  }
+  const userId = userData.user.id;
+
+  if (!rateLimit(`verify-payment:${userId}`, 20, 60_000)) {
+    return NextResponse.json({ success: false, error: 'Too many attempts' }, { status: 429 });
+  }
+
+  let body: any;
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = await req.json();
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ success: false, error: 'Invalid request body' }, { status: 400 });
+  }
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body ?? {};
+  if (
+    typeof razorpay_order_id !== 'string' ||
+    typeof razorpay_payment_id !== 'string' ||
+    typeof razorpay_signature !== 'string'
+  ) {
+    return NextResponse.json({ success: false, error: 'Missing payment verification parameters' }, { status: 400 });
+  }
 
-    if (!razorpay_order_id || !razorpay_payment_id) {
-      return NextResponse.json(
-        { success: false, error: 'Missing required payment verification parameters' },
-        { status: 400 }
-      );
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+  if (!safeEqual(expected, razorpay_signature)) {
+    return NextResponse.json({ success: false, error: 'Invalid payment signature' }, { status: 400 });
+  }
+
+  try {
+    const service = getServiceClient();
+
+    // The Razorpay order must belong to the calling user.
+    const { data: payment } = await service
+      .from('payments')
+      .select('order_id, orders!inner(user_id, order_number)')
+      .eq('razorpay_order_id', razorpay_order_id)
+      .maybeSingle();
+    const orderRel: any = Array.isArray((payment as any)?.orders) ? (payment as any).orders[0] : (payment as any)?.orders;
+    if (!payment || orderRel?.user_id !== userId) {
+      return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
     }
 
-    const secret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_key_secret';
-    const isPlaceholderSecret = secret === 'rzp_test_key_secret';
-
-    // Allow simulated orders in development only — never in production, where a
-    // placeholder/missing secret must fail verification instead of auto-succeeding.
-    if (process.env.NODE_ENV !== 'production' && (razorpay_order_id.startsWith('order_simulated_') || isPlaceholderSecret)) {
-      return NextResponse.json({
-        success: true,
-        message: 'Simulated payment verified successfully',
-        paymentId: razorpay_payment_id || `pay_simulated_${Date.now()}`,
-        orderId: razorpay_order_id,
-        isSimulated: true,
-      });
+    // Ask Razorpay what really happened instead of trusting the browser.
+    const rzpPayment: any = await getRazorpay().payments.fetch(razorpay_payment_id);
+    if (rzpPayment.order_id !== razorpay_order_id || !['captured', 'authorized'].includes(rzpPayment.status)) {
+      return NextResponse.json({ success: false, error: 'Payment not completed' }, { status: 400 });
     }
 
-    if (process.env.NODE_ENV === 'production' && isPlaceholderSecret) {
-      return NextResponse.json(
-        { success: false, error: 'Payment gateway is not configured' },
-        { status: 500 }
-      );
+    const { data: result, error } = await service.rpc('mark_order_paid', {
+      p_razorpay_order_id: razorpay_order_id,
+      p_razorpay_payment_id: razorpay_payment_id,
+      p_amount_paise: Number(rzpPayment.amount),
+    });
+    if (error) throw error;
+
+    if (result === 'paid' || result === 'already_paid') {
+      // Deduped inside; a mail failure must never fail a successful payment.
+      await sendOrderConfirmation(payment.order_id).catch(e => console.error('[verify-payment] email failed:', e));
+      return NextResponse.json({ success: true, orderId: payment.order_id, orderNumber: orderRel.order_number });
     }
-
-    if (!razorpay_signature) {
-      return NextResponse.json(
-        { success: false, error: 'Missing payment signature' },
-        { status: 400 }
-      );
-    }
-
-    const body = razorpay_order_id + '|' + razorpay_payment_id;
-    const expectedSignature = crypto
-      .createHmac('sha256', secret)
-      .update(body.toString())
-      .digest('hex');
-
-    const isAuthentic = expectedSignature === razorpay_signature;
-
-    if (isAuthentic) {
-      return NextResponse.json({
-        success: true,
-        message: 'Payment signature verified successfully',
-        paymentId: razorpay_payment_id,
-        orderId: razorpay_order_id,
-      });
-    } else {
-      return NextResponse.json(
-        { success: false, error: 'Invalid payment signature' },
-        { status: 400 }
-      );
-    }
-  } catch (error: any) {
-    console.error('Razorpay verification error:', error);
+    console.error('[verify-payment] unexpected result', result, razorpay_order_id, razorpay_payment_id);
     return NextResponse.json(
-      { success: false, error: error?.message || 'Payment verification failed' },
-      { status: 500 }
+      { success: false, error: 'Payment received but order needs review. Please contact support.' },
+      { status: 409 }
     );
+  } catch (err) {
+    console.error('[verify-payment] error:', err);
+    return NextResponse.json({ success: false, error: 'Payment verification failed' }, { status: 500 });
   }
 }

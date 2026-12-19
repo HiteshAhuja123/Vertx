@@ -26,9 +26,8 @@ import {
 import { 
   logAutomation, 
   triggerWelcomeAutomation, 
-  triggerOrderCompletedAutomation, 
-  triggerShippingAutomation, 
-  triggerDeliveryAutomation 
+  triggerOrderPlacedEmail, 
+  triggerOrderStatusEmail 
 } from '@/lib/email';
 
 export interface CartItem {
@@ -225,6 +224,8 @@ interface StoreContextType {
   // Order Functions
   placeOrder: (method: Required<Order>['payment']['method'], addressId: string) => Promise<string>;
   updateOrderStatus: (orderId: string, status: Order['status'], courierName?: string, trackingNumber?: string) => Promise<void>;
+  /** Call after the server has confirmed an online payment: reloads orders and empties the cart. */
+  completeOnlineOrder: () => Promise<void>;
   
   // Mode & Theme Toggles
   theme: 'dark' | 'light';
@@ -410,7 +411,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // For Supabase, the onAuthStateChange listener handles setting user
 
       logAutomation('SYSTEM', `⚙️ Account Created for ${fullName} (${email})`);
-      await triggerWelcomeAutomation(email, fullName, phone);
+      await triggerWelcomeAutomation();
     }
 
     return { success: true };
@@ -442,7 +443,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // For Supabase, the onAuthStateChange listener handles setting user
 
       logAutomation('SYSTEM', `⚙️ User Logged In: ${authUser.email}`);
-      logAutomation('WHATSAPP', `💬 OTP Verification Code sent to mobile: "Your VORTX login code is ${Math.floor(Math.random() * 900000 + 100000)}. Valid for 10 mins."`);
     }
 
     return { success: true };
@@ -636,16 +636,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setOrders(prev => [newOrder, ...prev]);
       setAllOrders(prev => [newOrder, ...prev]);
 
-      // Log Automations
-      const preOrderCount = cart.filter(i => i.isPreOrder).length;
-      await triggerOrderCompletedAutomation(
-        user.email,
-        user.fullName,
-        newOrder.orderNumber,
-        newOrder.totalAmount,
-        selectedAddress.phone,
-        preOrderCount
-      );
+      // COD orders are confirmed immediately; online orders are emailed by the server after payment.
+      if (method === 'cod') void triggerOrderPlacedEmail(newOrder.id);
 
       clearCart();
       return newOrder.orderNumber;
@@ -653,6 +645,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       console.error('Place order error:', err);
       throw err;
     }
+  };
+
+  const completeOnlineOrder = async (): Promise<void> => {
+    if (user) await loadUserData(user);
+    clearCart();
   };
 
   const updateOrderStatus = async (
@@ -675,24 +672,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const allMapped = mapDbOrders(rawAll);
           setAllOrders(allMapped);
 
-          // Find updated order for automation triggers
-          const updatedOrder = allMapped.find(o => o.id === orderId);
-          if (updatedOrder) {
-            if (status === 'shipped') {
-              triggerShippingAutomation(
-                user.email,
-                updatedOrder.shippingAddress.phone || '+91XXXXXXXXXX',
-                updatedOrder.orderNumber,
-                courierName || 'Shiprocket',
-                trackingNumber || 'SR1029837'
-              );
-            } else if (status === 'delivered') {
-              triggerDeliveryAutomation(
-                user.email,
-                updatedOrder.shippingAddress.phone || '+91XXXXXXXXXX',
-                updatedOrder.orderNumber
-              );
-            }
+          if (status === 'shipped' || status === 'delivered') {
+            void triggerOrderStatusEmail(orderId, status);
           }
         }
       }
@@ -761,6 +742,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       deleteAddress,
       placeOrder,
       updateOrderStatus,
+      completeOnlineOrder,
       togglePreOrderMode
     }}>
       {children}

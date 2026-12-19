@@ -33,9 +33,6 @@ export const metadata: Metadata = {
   description: 'Ultra-premium, minimal technical activewear engineered for the hybrid athlete. Shop high-performance jackets, compression tops, and runners.',
   keywords: 'vortx, activewear, hybrid athlete, gymwear, lululemon, gymshark, represent, premium gym gear, compression shirt, runners, fitness wear',
   metadataBase: new URL('https://vortx.fit'),
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     title: 'VORTX | FOR WARRIORS, NOT WATCHERS.',
     description: 'High-performance luxury activewear designed for hybrid athletes. Built to perform, styled to command.',

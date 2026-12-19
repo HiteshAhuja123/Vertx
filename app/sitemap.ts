@@ -5,7 +5,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://vortx.fit';
   
   // Static pages
-  const staticRoutes = ['', '/shop', '/about', '/auth', '/profile'].map(route => ({
+  const staticRoutes = ['', '/shop', '/about', '/privacy', '/terms', '/refund-policy', '/shipping-policy'].map(route => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
     changeFrequency: 'daily' as const,

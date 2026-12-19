@@ -14,7 +14,8 @@ import {
   fetchAllCouponsAdmin,
   createSupabaseCoupon,
   deleteSupabaseCoupon,
-  toggleSupabaseCouponStatus
+  toggleSupabaseCouponStatus,
+  updateSupabaseProduct
 } from '@/lib/supabase';
 import { 
   ShieldAlert, LayoutDashboard, Plus, Trash2, Edit3, ClipboardList, 
@@ -128,6 +129,15 @@ export default function AdminDashboard() {
   const [trackingNumber, setTrackingNumber] = useState('SR' + Math.floor(Math.random() * 9000000 + 1000000));
   const [formError, setFormError] = useState('');
 
+  // Product editing
+  const [editProductId, setEditProductId] = useState('');
+  const [ePrice, setEPrice] = useState<number | string>('');
+  const [eMrp, setEMrp] = useState<number | string>('');
+  const [eDescription, setEDescription] = useState('');
+  const [eStocks, setEStocks] = useState<Record<string, number | string>>({});
+  const [editError, setEditError] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
   // Access validation
   useEffect(() => {
     if (!user) {
@@ -209,7 +219,7 @@ export default function AdminDashboard() {
           <ShieldAlert className="w-12 h-12 text-red-500 mx-auto" />
           <h3 className="font-display text-sm font-bold tracking-widest text-vortx-white uppercase">RESTRICTED ACCESS</h3>
           <p className="text-xs text-vortx-gray leading-relaxed">
-            Your current warrior profile role does not hold administrator permissions. Only <span className="font-mono text-vortx-white">admin@vortx.fit</span> holds admin authority.
+            This account does not have administrator permissions. Please log in with the store owner account.
           </p>
           <button 
             onClick={() => router.push('/')}
@@ -272,13 +282,16 @@ export default function AdminDashboard() {
     const slug = pName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
     const discount = mrpNum > priceNum ? Math.round(((mrpNum - priceNum) / mrpNum) * 100) : 0;
 
+    // Random suffix keeps SKUs unique even when two products share the same first letters.
+    const skuSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+
     // Create variants mapping
     const variantsList = pSizes.flatMap(size => 
       pColors.map(color => ({
         size,
         color,
         stock: pStock,
-        sku: `VX-${pName.substring(0, 3).toUpperCase()}-${size}-${color.substring(0, 3).toUpperCase()}`
+        sku: `VX-${pName.substring(0, 3).toUpperCase()}-${skuSuffix}-${size}-${color.substring(0, 3).toUpperCase()}`
       }))
     );
 
@@ -332,6 +345,34 @@ export default function AdminDashboard() {
     }
   };
 
+  const startEditProduct = (p: any) => {
+    setEditProductId(p.id);
+    setEPrice(p.price);
+    setEMrp(p.mrp);
+    setEDescription(p.description || '');
+    setEStocks(Object.fromEntries((p.variants || []).map((v: any) => [v.id, v.stock])));
+    setEditError('');
+  };
+
+  const handleSaveEdit = async (p: any) => {
+    setEditError('');
+    setSavingEdit(true);
+    try {
+      await updateSupabaseProduct(p.id, {
+        description: eDescription.trim(),
+        price: Number(ePrice),
+        mrp: Number(eMrp),
+        variants: (p.variants || []).map((v: any) => ({ id: v.id, stock: Number(eStocks[v.id]) })),
+      });
+      setProducts(await fetchSupabaseProducts());
+      setEditProductId('');
+    } catch (err: any) {
+      setEditError(err.message || 'Could not save changes.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleDeleteProduct = async (p: any) => {
     if (!confirm(`PERMANENT DELETE WARNING: Are you sure you want to permanently delete "${p.name}" from your live database?\n\nTip: You can use the Eye button (Visibility Toggle) to hide this product from your storefront without losing database records.`)) return;
     try {
@@ -341,7 +382,7 @@ export default function AdminDashboard() {
       logAutomation('SYSTEM', `🛡️ Admin CRUD: Product "${p.name}" deleted from database.`);
     } catch (err: any) {
       console.error('Delete error:', err);
-      alert('Failed to delete product from database.');
+      alert(`Could not delete the product: ${err?.message || 'unknown error'}. Make sure the latest database update (0005) has been applied.`);
     }
   };
 
@@ -742,7 +783,8 @@ export default function AdminDashboard() {
                   {products.map((p) => {
                     const totalStk = p.variants?.reduce((acc: number, v: any) => acc + v.stock, 0) || 0;
                     return (
-                      <div key={p.id} className={`p-3 bg-vortx-black/40 border rounded flex justify-between items-center gap-4 text-xs transition ${p.is_in_stock ? 'border-vortx-white/10' : 'border-amber-500/30 bg-amber-500/5'}`}>
+                      <div key={p.id} className="space-y-2">
+                      <div className={`p-3 bg-vortx-black/40 border rounded flex justify-between items-center gap-4 text-xs transition ${p.is_in_stock ? 'border-vortx-white/10' : 'border-amber-500/30 bg-amber-500/5'}`}>
                         <div className="flex items-center gap-3">
                           <img src={p.images?.[0]} alt={p.name} className="w-10 h-12 object-cover border border-vortx-white/10 rounded" />
                           <div>
@@ -780,6 +822,17 @@ export default function AdminDashboard() {
                             <span className="hidden sm:inline">{p.is_in_stock ? 'HIDE' : 'SHOW'}</span>
                           </button>
 
+                          {/* Edit price / stock */}
+                          <button
+                            type="button"
+                            onClick={() => (editProductId === p.id ? setEditProductId('') : startEditProduct(p))}
+                            className="p-2 border border-vortx-white/10 hover:border-vortx-white/40 text-vortx-gray hover:text-vortx-white rounded transition flex items-center gap-1 text-2xs font-mono font-bold"
+                            title="Edit price and stock"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">EDIT</span>
+                          </button>
+
                           {/* Delete Action */}
                           <button
                             type="button"
@@ -790,6 +843,46 @@ export default function AdminDashboard() {
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
+                      </div>
+
+                      {editProductId === p.id && (
+                        <div className="p-4 border border-vortx-white/20 bg-vortx-black/60 rounded space-y-3 text-xs">
+                          <div className="grid grid-cols-2 gap-3">
+                            <label className="space-y-1">
+                              <span className="text-2xs font-mono text-vortx-gray uppercase">Price (₹)</span>
+                              <input type="number" min="1" value={ePrice} onChange={(e) => setEPrice(e.target.value)} className="w-full bg-vortx-black border border-vortx-white/20 p-2 text-vortx-white font-mono" />
+                            </label>
+                            <label className="space-y-1">
+                              <span className="text-2xs font-mono text-vortx-gray uppercase">MRP (₹)</span>
+                              <input type="number" min="1" value={eMrp} onChange={(e) => setEMrp(e.target.value)} className="w-full bg-vortx-black border border-vortx-white/20 p-2 text-vortx-white font-mono" />
+                            </label>
+                          </div>
+                          <label className="block space-y-1">
+                            <span className="text-2xs font-mono text-vortx-gray uppercase">Description</span>
+                            <textarea rows={3} value={eDescription} onChange={(e) => setEDescription(e.target.value)} className="w-full bg-vortx-black border border-vortx-white/20 p-2 text-vortx-white" />
+                          </label>
+                          <div>
+                            <span className="text-2xs font-mono text-vortx-gray uppercase">Stock per size / colour</span>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
+                              {(p.variants || []).map((v: any) => (
+                                <label key={v.id} className="flex items-center justify-between gap-2 border border-vortx-white/10 p-2">
+                                  <span className="font-mono text-2xs text-vortx-white">{v.size} / {v.color}</span>
+                                  <input type="number" min="0" value={eStocks[v.id] ?? 0} onChange={(e) => setEStocks({ ...eStocks, [v.id]: e.target.value })} className="w-16 bg-vortx-black border border-vortx-white/20 p-1 text-vortx-white font-mono text-right" />
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                          {editError && <p className="text-vortx-red font-bold">{editError}</p>}
+                          <div className="flex gap-2">
+                            <button type="button" disabled={savingEdit} onClick={() => handleSaveEdit(p)} className="px-4 py-2 bg-vortx-white text-vortx-black font-bold tracking-widest text-2xs disabled:opacity-60">
+                              {savingEdit ? 'SAVING…' : 'SAVE CHANGES'}
+                            </button>
+                            <button type="button" onClick={() => setEditProductId('')} className="px-4 py-2 border border-vortx-white/30 text-vortx-white font-bold tracking-widest text-2xs">
+                              CANCEL
+                            </button>
+                          </div>
+                        </div>
+                      )}
                       </div>
                     );
                   })}

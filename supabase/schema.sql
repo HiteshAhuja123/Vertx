@@ -216,10 +216,7 @@ BEGIN
     new.id,
     new.email,
     COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', ''),
-    CASE 
-      WHEN new.email = 'admin@vortx.fit' THEN 'admin' -- Hardcoded seed admin for testing
-      ELSE 'customer'
-    END
+    'customer' -- admins are granted manually: update public.profiles set role = 'admin' where email = '...';
   );
   RETURN NEW;
 END;

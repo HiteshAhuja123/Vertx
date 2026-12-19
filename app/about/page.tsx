@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { Send, Instagram, Smartphone, Mail, Clock, HelpCircle, ChevronDown } from 'lucide-react';
-import { logAutomation } from '@/lib/email';
 
 export default function AboutPage() {
   const [name, setName] = useState('');
@@ -13,27 +12,38 @@ export default function AboutPage() {
   // FAQ Accordion State
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const [contactError, setContactError] = useState('');
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !message) return;
-
-    logAutomation('EMAIL', `✉️ Support Lead created: Message from ${name} (${email}): "${message.substring(0, 30)}..."`);
-    logAutomation('SYSTEM', `⚙️ Contact query dispatched to queue.`);
-
-    setSubmitted(true);
-    setName('');
-    setEmail('');
-    setMessage('');
-
-    setTimeout(() => {
-      setSubmitted(false);
-    }, 3000);
+    if (!name || !email || !message || sending) return;
+    setSending(true);
+    setContactError('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'contact', name, email, message }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not send your message.');
+      setSubmitted(true);
+      setName('');
+      setEmail('');
+      setMessage('');
+      setTimeout(() => setSubmitted(false), 5000);
+    } catch (err) {
+      setContactError(err instanceof Error ? err.message : 'Could not send your message.');
+    } finally {
+      setSending(false);
+    }
   };
 
   const faqs = [
     {
       q: "How does the pre-order system work?",
-      a: "For limited drop activewear, VORTX allows you to book before stock arrives. Every pre-order has a scheduled ship date (e.g. August 15, 2026). Payments are processed at the time of pre-order, booking your gear in our global production queue."
+      a: "For limited drop activewear, VORTX allows you to book before stock arrives. Every pre-order has a scheduled ship date (e.g. the date shown on the product page). Payments are processed at the time of pre-order, booking your gear in our global production queue."
     },
     {
       q: "What payment gateways are supported?",
@@ -208,11 +218,15 @@ export default function AboutPage() {
                       />
                     </div>
 
+                    {contactError && (
+                      <p className="text-sm font-bold text-vortx-red">{contactError}</p>
+                    )}
                     <button
                       type="submit"
-                      className="w-full py-4 bg-vortx-white text-vortx-black font-sans text-sm font-bold tracking-widest hover:bg-vortx-white/90 transition uppercase flex items-center justify-center gap-2"
+                      disabled={sending}
+                      className="w-full py-4 bg-vortx-white text-vortx-black font-sans text-sm font-bold tracking-widest hover:bg-vortx-white/90 transition uppercase flex items-center justify-center gap-2 disabled:opacity-60"
                     >
-                      <span>Send Message</span>
+                      <span>{sending ? 'Sending…' : 'Send Message'}</span>
                       <Send className="w-3.5 h-3.5" />
                     </button>
                   </form>
