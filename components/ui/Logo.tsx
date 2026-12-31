@@ -16,7 +16,6 @@ export function Logo({
   hideTaglineOnMobile = false,
   className = '',
 }: LogoProps) {
-  const markSize = size === 'md' ? 40 : 32;
   const wordmark =
     size === 'md'
       ? 'text-xl sm:text-2xl tracking-[0.26em]'
@@ -30,11 +29,12 @@ export function Logo({
       <Image
         src="/logo-mark.png"
         alt="VORTX mark"
-        width={Math.round(markSize * 1.4)}
-        height={markSize}
+        width={644}
+        height={300}
         priority
+        style={{ width: 'auto' }}
         className={`${size === 'md' ? 'h-8 sm:h-9' : 'h-6 sm:h-8'
-          } w-auto object-contain flex-shrink-0 transition-transform duration-300 group-hover:scale-105`}
+          } object-contain flex-shrink-0 transition-transform duration-300 group-hover:scale-105`}
       />
       <div className="flex flex-col justify-center leading-none min-w-0">
         <span className={`font-display font-black text-vortx-white transition-colors ${wordmark}`}>

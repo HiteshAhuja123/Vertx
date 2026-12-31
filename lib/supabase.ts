@@ -952,10 +952,7 @@ export async function fetchReviews(productId?: string): Promise<any[]> {
 
   let query = supabase
     .from('reviews')
-    .select(`
-      *,
-      profiles:user_id(full_name)
-    `)
+    .select('*')
     .order('created_at', { ascending: false });
 
   if (productId) {
@@ -969,11 +966,10 @@ export async function fetchReviews(productId?: string): Promise<any[]> {
     return [];
   }
 
-  // Map to include user_name from joined profiles
   return (data || []).map((r: any) => ({
     id: r.id,
     user_id: r.user_id,
-    user_name: r.profiles?.full_name || 'Anonymous',
+    user_name: r.user_name || 'Verified Athlete',
     product_id: r.product_id,
     rating: r.rating,
     comment: r.comment,

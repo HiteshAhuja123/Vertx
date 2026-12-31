@@ -64,8 +64,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full scroll-smooth">
-      <body className="min-h-screen bg-vortx-black text-vortx-white flex flex-col antialiased font-sans">
+    <html
+      lang="en"
+      className="h-full scroll-smooth"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-screen bg-vortx-black text-vortx-white flex flex-col antialiased font-sans"
+        suppressHydrationWarning
+      >
         <MotionProvider>
           <StoreProvider>
             <ProductLoaderOverlay />

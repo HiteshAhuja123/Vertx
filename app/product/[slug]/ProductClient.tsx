@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   ShieldCheck,
   Truck,
@@ -14,6 +13,7 @@ import {
   ChevronRight,
   Check,
   ShoppingBag,
+  Play,
 } from 'lucide-react';
 import { fetchSupabaseProducts } from '@/lib/supabase';
 import { useStore } from '@/components/StoreContext';
@@ -26,7 +26,28 @@ import { QuantitySelector } from '@/components/commerce/QuantitySelector';
 import { SizeGuideModal } from '@/components/commerce/SizeGuideModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { VORTX_EASE } from '@/components/ui/Motion';
+import { AmbientVideo } from '@/components/ui/AmbientVideo';
+
+interface GalleryMediaItem {
+  type: 'image' | 'video';
+  src: string;
+  poster?: string;
+}
+
+const PRODUCT_VIDEOS_BY_SLUG: Record<string, GalleryMediaItem[]> = {
+  'vortx-2-in-1-shorts': [
+    {
+      type: 'video',
+      src: '/videos/vortx-shorts-action.mp4',
+      poster: '/videos/vortx-shorts-action.jpg',
+    },
+    {
+      type: 'video',
+      src: '/videos/vortx-shorts-squat.mp4',
+      poster: '/videos/vortx-shorts-squat.jpg',
+    },
+  ],
+};
 
 interface ProductVariant {
   id: string;
@@ -103,8 +124,15 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
   const images =
     product.images && product.images.length > 0 ? product.images : ['/images/site/hero.jpg'];
-  const activeImageSrc = images[activeImageIndex] || images[0];
-  const studioPng = isStudioSpecPng(activeImageSrc);
+  const productVideos = PRODUCT_VIDEOS_BY_SLUG[product.slug] || [];
+  const mediaItems: GalleryMediaItem[] = [
+    ...productVideos,
+    ...images.map((src) => ({ type: 'image' as const, src })),
+  ];
+  const activeMedia = mediaItems[activeImageIndex] || mediaItems[0];
+  const activeImageSrc = activeMedia.src;
+  const isVideoActive = activeMedia.type === 'video';
+  const studioPng = !isVideoActive && isStudioSpecPng(activeImageSrc);
 
   const sizes = Array.from(new Set(product.variants?.map((v) => v.size) || []));
   const colors = Array.from(new Set(product.variants?.map((v) => v.color) || []));
@@ -112,7 +140,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
   const handleSelectColor = (color: string) => {
     setSelectedColor(color);
     const matchingImgIdx = getImageIndexForColor(images, color);
-    setActiveImageIndex(matchingImgIdx);
+    setActiveImageIndex(productVideos.length + matchingImgIdx);
 
     const matchingVariant = product.variants?.find(
       (v) => v.color === color && v.size === selectedSize
@@ -161,11 +189,11 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
   };
 
   const prevImage = () => {
-    setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length);
+    setActiveImageIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
   };
 
   const nextImage = () => {
-    setActiveImageIndex((prev) => (prev + 1) % images.length);
+    setActiveImageIndex((prev) => (prev + 1) % mediaItems.length);
   };
 
   const handleAddToCart = () => {
@@ -235,14 +263,18 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
           {/* LEFT: FULL-COLOUR PRODUCT GALLERY (7/12) */}
           <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 lg:sticky lg:top-24">
-            {images.length > 1 && (
+            {mediaItems.length > 1 && (
               <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[680px] pb-1 sm:pb-0 sm:w-20 flex-shrink-0 no-scrollbar">
-                {images.map((img, idx) => (
+                {mediaItems.map((media, idx) => (
                   <button
-                    key={`${img}-${idx}`}
+                    key={`${media.src}-${idx}`}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    aria-label={`View image ${idx + 1} of ${images.length}`}
+                    aria-label={
+                      media.type === 'video'
+                        ? `Play product video ${idx + 1}`
+                        : `View image ${idx + 1} of ${mediaItems.length}`
+                    }
                     className={`relative w-16 h-20 sm:w-20 sm:h-24 flex-shrink-0 bg-vortx-dark border overflow-hidden transition ${
                       activeImageIndex === idx
                         ? 'border-vortx-white opacity-100'
@@ -250,12 +282,21 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     }`}
                   >
                     <Image
-                      src={img}
+                      src={media.type === 'video' ? media.poster || images[0] : media.src}
                       alt={`${product.name} view ${idx + 1}`}
                       fill
                       sizes="80px"
-                      className="object-cover object-top"
+                      className={`object-cover object-top ${
+                        media.type === 'video' ? 'contrast-[1.25] saturate-[1.3] brightness-[0.9]' : ''
+                      }`}
                     />
+                    {media.type === 'video' && (
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                        <span className="w-6 h-6 bg-white/90 text-black flex items-center justify-center">
+                          <Play className="w-3 h-3 fill-current ml-0.5" />
+                        </span>
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -264,25 +305,27 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
             <div className="flex-1 min-w-0">
               <div
                 ref={containerRef}
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
-                className={`relative aspect-[4/5] w-full border border-vortx-white/10 overflow-hidden group lg:cursor-zoom-in ${
-                  studioPng ? 'bg-[#141417]' : 'bg-vortx-gray-dark'
-                }`}
+                onMouseMove={isVideoActive ? undefined : handleMouseMove}
+                onMouseLeave={isVideoActive ? undefined : handleMouseLeave}
+                className={`relative aspect-[4/5] w-full border border-vortx-white/10 overflow-hidden group ${
+                  isVideoActive ? '' : 'lg:cursor-zoom-in'
+                } ${studioPng ? 'bg-[#141417]' : 'bg-vortx-gray-dark'}`}
               >
                 <div
                   ref={zoomLayerRef}
                   className="w-full h-full relative transition-transform duration-200 ease-out"
                 >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeImageSrc}
-                      initial={{ opacity: 0.45 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0.45 }}
-                      transition={{ duration: 0.2, ease: VORTX_EASE }}
-                      className="w-full h-full relative"
-                    >
+                  <div key={activeImageSrc} className="w-full h-full relative">
+                    {isVideoActive ? (
+                      <AmbientVideo
+                        src={activeMedia.src}
+                        poster={activeMedia.poster}
+                        ariaLabel={`${product.name} in motion`}
+                        priority
+                        clickToToggle
+                        className="object-center"
+                      />
+                    ) : (
                       <Image
                         src={activeImageSrc}
                         alt={`${product.name} — ${selectedColor || 'view'}`}
@@ -293,22 +336,23 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                           studioPng ? 'object-contain p-5 sm:p-8' : 'object-cover object-top'
                         }
                       />
-                    </motion.div>
-                  </AnimatePresence>
+                    )}
+                  </div>
                 </div>
 
                 {product.badge && (
-                  <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none">
+                  <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none flex items-center gap-2">
                     <Badge tone="solid">{product.badge}</Badge>
+                    {isVideoActive && <Badge tone="outline">IN MOTION</Badge>}
                   </div>
                 )}
 
-                {images.length > 1 && (
+                {mediaItems.length > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={prevImage}
-                      aria-label="Previous image"
+                      aria-label="Previous media"
                       className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-black/60 backdrop-blur-xs border border-white/15 text-white hover:bg-white hover:text-black flex items-center justify-center transition"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -316,7 +360,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     <button
                       type="button"
                       onClick={nextImage}
-                      aria-label="Next image"
+                      aria-label="Next media"
                       className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-black/60 backdrop-blur-xs border border-white/15 text-white hover:bg-white hover:text-black flex items-center justify-center transition"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -324,7 +368,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
                     <div className="absolute bottom-3.5 right-3.5 z-10 px-2.5 py-1 bg-black/70 backdrop-blur-xs border border-white/15 font-mono text-3xs text-white/90 tracking-widest">
                       {String(activeImageIndex + 1).padStart(2, '0')} /{' '}
-                      {String(images.length).padStart(2, '0')}
+                      {String(mediaItems.length).padStart(2, '0')}
                     </div>
                   </>
                 )}

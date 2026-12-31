@@ -313,8 +313,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Cart from localStorage (kept in localStorage — industry standard)
-    const localCart = localStorage.getItem('vortx_cart');
-    if (localCart) setCart(JSON.parse(localCart));
+    try {
+      const localCart = localStorage.getItem('vortx_cart');
+      if (localCart) {
+        const parsed = JSON.parse(localCart);
+        if (Array.isArray(parsed)) setCart(parsed);
+      }
+    } catch {
+      localStorage.removeItem('vortx_cart');
+    }
 
     // Check existing session
     const initAuth = async () => {

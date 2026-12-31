@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -23,14 +23,24 @@ import { Drawer } from '@/components/ui/Drawer';
 import { CartDrawer } from '@/components/commerce/CartDrawer';
 import { BUSINESS } from '@/lib/business';
 
+const emptySubscribe = () => () => {};
+
 export default function Navbar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const { user, logout, cart, openCart, theme, toggleTheme } = useStore();
+
+  const effectiveTheme = mounted ? theme : 'dark';
+  const effectiveUser = mounted ? user : null;
 
   const navLinks = [
     { label: 'Shop All', href: '/shop' },
@@ -51,7 +61,7 @@ export default function Navbar() {
     return pathname === href;
   };
 
-  const totalItemsCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+  const totalItemsCount = mounted ? cart.reduce((acc, item) => acc + item.quantity, 0) : 0;
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText('WELCOME10');
@@ -134,7 +144,7 @@ export default function Navbar() {
               );
             })}
 
-            {user?.role === 'admin' && (
+            {effectiveUser?.role === 'admin' && (
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-1.5 font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-vortx-white bg-vortx-white/10 px-3 py-1.5 border border-vortx-white/20 hover:bg-vortx-white hover:text-vortx-black transition"
@@ -156,7 +166,7 @@ export default function Navbar() {
               <Search className="w-[18px] h-[18px]" />
             </Link>
 
-            {user ? (
+            {effectiveUser ? (
               <>
                 <Link
                   href="/profile"
@@ -198,11 +208,11 @@ export default function Navbar() {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={effectiveTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={effectiveTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               className="hidden sm:inline-flex p-2 text-vortx-gray hover:text-vortx-white transition"
             >
-              {theme === 'dark' ? (
+              {effectiveTheme === 'dark' ? (
                 <Sun className="w-[18px] h-[18px]" />
               ) : (
                 <Moon className="w-[18px] h-[18px]" />
@@ -277,7 +287,7 @@ export default function Navbar() {
               <ChevronRight className="w-4 h-4 text-vortx-gray/60" />
             </Link>
 
-            {user?.role === 'admin' && (
+            {effectiveUser?.role === 'admin' && (
               <Link
                 href="/admin"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -300,7 +310,7 @@ export default function Navbar() {
             >
               <span>Appearance</span>
               <span className="inline-flex items-center gap-1.5 text-vortx-gray">
-                {theme === 'dark' ? (
+                {effectiveTheme === 'dark' ? (
                   <>
                     <Sun className="w-3.5 h-3.5 text-vortx-white" /> Dark
                   </>
@@ -312,7 +322,7 @@ export default function Navbar() {
               </span>
             </button>
 
-            {user ? (
+            {effectiveUser ? (
               <div className="grid grid-cols-2 gap-2">
                 <Link
                   href="/profile"

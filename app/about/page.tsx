@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Send,
@@ -19,6 +18,7 @@ import { getSizeChartForProduct } from '@/lib/sizeCharts';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { FadeIn, VORTX_EASE } from '@/components/ui/Motion';
+import { AmbientVideo } from '@/components/ui/AmbientVideo';
 
 const SIZE_GUIDE_TABS = [
   { id: 'oversized-tee', label: 'Oversized Tee', query: 'oversized tee' },
@@ -111,14 +111,14 @@ export default function AboutPage() {
               VORTX was built with a single directive: design disciplined, performance-driven activewear for hybrid athletes who train across strength, running, and functional conditioning.
             </p>
           </div>
-          <div className="lg:col-span-6 relative aspect-[4/3] lg:aspect-auto bg-vortx-gray-dark overflow-hidden lg:border-l border-vortx-white/10">
-            <Image
-              src="/images/site/about-banner.jpg"
-              alt="VORTX athlete training"
-              fill
+          <div className="lg:col-span-6 relative aspect-[4/5] sm:aspect-[4/3] lg:aspect-auto bg-vortx-gray-dark overflow-hidden lg:border-l border-vortx-white/10">
+            <AmbientVideo
+              src="/videos/vortx-compression-detail.mp4"
+              poster="/videos/vortx-compression-detail.jpg"
+              ariaLabel="VORTX performance apparel in motion"
               priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover object-center"
+              clickToToggle
+              className="object-center"
             />
           </div>
         </div>
