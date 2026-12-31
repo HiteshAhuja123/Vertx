@@ -3,66 +3,41 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import {
+  ShoppingBag,
+  User,
+  LogOut,
+  Menu,
+  X,
+  ShieldAlert,
+  Copy,
+  Check,
+  Sun,
+  Moon,
+  Search,
+  ChevronRight,
+} from 'lucide-react';
 import { useStore } from './StoreContext';
-import { ShoppingBag, User, LogOut, Menu, X, Trash2, ShieldAlert, Truck, Copy, Check, Sun, Moon } from 'lucide-react';
-import { formatPrice } from '@/products';
 import { Logo } from '@/components/ui/Logo';
+import { Drawer } from '@/components/ui/Drawer';
+import { CartDrawer } from '@/components/commerce/CartDrawer';
+import { BUSINESS } from '@/lib/business';
 
 export default function Navbar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [couponInput, setCouponInput] = useState('');
-  const [couponError, setCouponError] = useState('');
   const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
-  const {
-    user,
-    logout,
-    cart,
-    isCartOpen,
-    openCart,
-    closeCart,
-    removeFromCart,
-    updateCartQuantity,
-    couponCode,
-    discountPercent,
-    applyCoupon,
-    removeCoupon,
-    theme,
-    toggleTheme
-  } = useStore();
-
-  // Lock body scrolling when drawer or mobile menu is open, and support Escape key
-  React.useEffect(() => {
-    if (isCartOpen || isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeCart();
-        setIsMobileMenuOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCartOpen, isMobileMenuOpen]);
+  const { user, logout, cart, openCart, theme, toggleTheme } = useStore();
 
   const navLinks = [
-    { label: 'SHOP ALL', href: '/shop' },
-    { label: 'MEN', href: '/shop?gender=men' },
-    { label: 'WOMEN', href: '/shop?gender=women' },
-    { label: 'UNISEX', href: '/shop?gender=unisex' },
-    { label: 'ABOUT US', href: '/about' },
+    { label: 'Shop All', href: '/shop' },
+    { label: 'Men', href: '/shop?gender=men' },
+    { label: 'Women', href: '/shop?gender=women' },
+    { label: 'Unisex', href: '/shop?gender=unisex' },
+    { label: 'About', href: '/about' },
   ];
 
   const isLinkActive = (href: string) => {
@@ -76,420 +51,301 @@ export default function Navbar() {
     return pathname === href;
   };
 
-  const cartSubtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const discountAmount = Math.round(cartSubtotal * (discountPercent / 100));
-  const shippingThreshold = 3000;
-  const shippingFee = cartSubtotal > shippingThreshold || cartSubtotal === 0 ? 0 : 250;
-  const cartTotal = cartSubtotal - discountAmount + shippingFee;
   const totalItemsCount = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const freeShippingProgress = Math.min(100, (cartSubtotal / shippingThreshold) * 100);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couponInput.trim()) return;
-    
-    setCouponError('');
-    const success = applyCoupon(couponInput);
-    if (!success) {
-      setCouponError('Invalid coupon code');
-    } else {
-      setCouponInput('');
-    }
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText('WELCOME10');
+    setCopiedCoupon(true);
+    setTimeout(() => setCopiedCoupon(false), 2000);
   };
-
-
 
   return (
     <>
-      <header className="sticky top-0 w-full z-40 bg-vortx-black/95 backdrop-blur-md border-b border-vortx-white/10 transition duration-300">
-        {/* Announcement Bar — one line, dismissible, no competing content */}
+      <header className="sticky top-0 w-full z-40 bg-vortx-black/94 backdrop-blur-md border-b border-vortx-white/10 transition-colors duration-200">
+        {/* Announcement Strip */}
         {!announcementDismissed && (
-          <div className="border-b border-vortx-white/10 text-vortx-gray py-2 px-4 sm:px-8 relative">
-            <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-2xs sm:text-xs font-medium tracking-wide uppercase text-center pr-6">
-              <span className="text-vortx-white font-semibold">10% off your first order</span>
+          <div className="bg-vortx-dark border-b border-vortx-white/10 text-vortx-gray py-2 px-3 sm:px-4 relative">
+            <div className="vortx-container flex items-center justify-center gap-2 sm:gap-2.5 text-[10px] sm:text-2xs font-mono tracking-[0.08em] sm:tracking-[0.12em] uppercase pr-7 sm:pr-6">
+              <span className="text-vortx-white font-semibold truncate">
+                <span className="sm:hidden">10% off first order</span>
+                <span className="hidden sm:inline">10% off your first order</span>
+              </span>
               <button
-                onClick={() => {
-                  navigator.clipboard.writeText('GET10');
-                  setCopiedCoupon(true);
-                  setTimeout(() => setCopiedCoupon(false), 2000);
-                }}
-                className="inline-flex items-center gap-1.5 border border-vortx-white/20 hover:border-vortx-white/40 px-2 py-0.5 transition cursor-pointer font-mono"
-                title="Click to copy code GET10"
+                type="button"
+                onClick={handleCopyCode}
+                title="Copy promo code WELCOME10"
+                className="inline-flex items-center gap-1 border border-vortx-white/25 hover:border-vortx-white text-vortx-white px-1.5 sm:px-2 py-0.5 transition flex-shrink-0"
               >
-                <span>GET10</span>
-                {copiedCoupon ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3 text-vortx-gray" />}
+                <span>WELCOME10</span>
+                {copiedCoupon ? (
+                  <Check className="w-3 h-3 text-vortx-success" />
+                ) : (
+                  <Copy className="w-3 h-3 text-vortx-gray" />
+                )}
               </button>
-              <span className="hidden sm:inline text-vortx-gray/50">·</span>
-              <span className="hidden sm:inline">Free shipping over ₹3,000</span>
+              <span className="hidden md:inline text-vortx-white/25">|</span>
+              <span className="hidden md:inline">
+                Free shipping above ₹{BUSINESS.freeShippingAbove.toLocaleString('en-IN')}
+              </span>
             </div>
             <button
+              type="button"
               onClick={() => setAnnouncementDismissed(true)}
               aria-label="Dismiss announcement"
-              className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 text-vortx-gray hover:text-vortx-white transition"
+              className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 p-1 text-vortx-gray hover:text-vortx-white transition"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
-        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
-          
-          {/* Logo */}
-          <div className="flex items-center">
-            <Logo />
+        {/* Primary Header Bar */}
+        <div className="vortx-container h-15 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+          {/* Left: Mobile Trigger + Brand */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-1.5 -ml-1.5 text-vortx-white hover:bg-vortx-white/10 transition flex-shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <Logo size="sm" hideTaglineOnMobile />
           </div>
 
-          {/* Nav Menu Desktop */}
-          <nav className="hidden md:flex items-center gap-6 lg:gap-10">
-            {navLinks.map((link) => (
-              <Link 
-                key={link.href} 
-                href={link.href}
-                className={`font-display text-xs md:text-sm font-bold tracking-widest transition duration-300 hover:text-vortx-white ${
-                  isLinkActive(link.href) ? 'text-vortx-white' : 'text-vortx-gray'
-                }`}
-              >
-                <span className="relative pb-1">
+          {/* Center: Desktop Navigation */}
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-8 xl:gap-10">
+            {navLinks.map((link) => {
+              const active = isLinkActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`relative py-2 font-sans text-xs font-semibold uppercase tracking-[0.16em] transition-colors ${
+                    active ? 'text-vortx-white' : 'text-vortx-gray hover:text-vortx-white'
+                  }`}
+                >
                   {link.label}
-                  {isLinkActive(link.href) && (
-                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-vortx-white rounded-full" />
+                  {active && (
+                    <span className="absolute bottom-0 inset-x-0 h-[2px] bg-vortx-red" />
                   )}
-                </span>
-              </Link>
-            ))}
-            
+                </Link>
+              );
+            })}
+
             {user?.role === 'admin' && (
-              <Link 
+              <Link
                 href="/admin"
-                className="flex items-center gap-1 font-display text-xs font-bold tracking-widest text-vortx-white bg-vortx-white/10 px-3 py-1.5 border border-vortx-white/20 rounded hover:bg-vortx-white/20 transition"
+                className="inline-flex items-center gap-1.5 font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-vortx-white bg-vortx-white/10 px-3 py-1.5 border border-vortx-white/20 hover:bg-vortx-white hover:text-vortx-black transition"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
-                ADMIN PORTAL
+                Admin
               </Link>
             )}
           </nav>
 
-          {/* Action Icons */}
-          <div className="flex items-center gap-4 sm:gap-5">
-            {/* User Access */}
+          {/* Right: Action Controls */}
+          <div className="flex items-center gap-0.5 sm:gap-2 flex-shrink-0">
+            <Link
+              href="/shop?focus=search"
+              aria-label="Search catalog"
+              title="Search catalog"
+              className="p-2 text-vortx-gray hover:text-vortx-white transition"
+            >
+              <Search className="w-[18px] h-[18px]" />
+            </Link>
+
             {user ? (
-              <div className="flex items-center gap-3">
-                <Link 
-                  href="/profile" 
-                  title="My Profile"
-                  className={`text-vortx-gray hover:text-vortx-white transition ${pathname === '/profile' ? 'text-vortx-white' : ''}`}
+              <>
+                <Link
+                  href="/profile"
+                  aria-label="My account"
+                  title="My account"
+                  className={`p-2 transition ${
+                    pathname === '/profile'
+                      ? 'text-vortx-white'
+                      : 'text-vortx-gray hover:text-vortx-white'
+                  }`}
                 >
-                  <User className="w-5 h-5" />
+                  <User className="w-[18px] h-[18px]" />
                 </Link>
-                <button 
+                <button
+                  type="button"
                   onClick={logout}
-                  title="Logout"
-                  className="text-vortx-gray hover:text-vortx-white transition hidden md:block"
+                  aria-label="Log out"
+                  title="Log out"
+                  className="hidden sm:inline-flex p-2 text-vortx-gray hover:text-vortx-white transition"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <LogOut className="w-[18px] h-[18px]" />
                 </button>
-              </div>
+              </>
             ) : (
-              <Link 
-                href="/auth" 
-                title="Account Login"
-                className={`text-vortx-gray hover:text-vortx-white transition ${pathname === '/auth' ? 'text-vortx-white' : ''}`}
+              <Link
+                href="/auth"
+                aria-label="Sign in"
+                title="Sign in"
+                className={`p-2 transition ${
+                  pathname === '/auth'
+                    ? 'text-vortx-white'
+                    : 'text-vortx-gray hover:text-vortx-white'
+                }`}
               >
-                <User className="w-5 h-5" />
+                <User className="w-[18px] h-[18px]" />
               </Link>
             )}
 
-            {/* Shopping Cart Trigger */}
             <button
-              onClick={openCart}
-              title="Shopping Cart"
-              className="text-vortx-gray hover:text-vortx-white transition relative"
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="hidden sm:inline-flex p-2 text-vortx-gray hover:text-vortx-white transition"
             >
-              <ShoppingBag className="w-5 h-5" />
+              {theme === 'dark' ? (
+                <Sun className="w-[18px] h-[18px]" />
+              ) : (
+                <Moon className="w-[18px] h-[18px]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Open shopping bag (${totalItemsCount} items)`}
+              className="relative inline-flex items-center gap-1.5 pl-2 pr-1.5 sm:pl-2.5 sm:pr-2 py-2 text-vortx-white hover:text-vortx-white/80 transition"
+            >
+              <ShoppingBag className="w-[18px] h-[18px]" />
               {totalItemsCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-vortx-white text-vortx-black text-3xs font-bold rounded-full flex items-center justify-center">
+                <span className="min-w-[18px] h-[18px] px-1 bg-vortx-red text-white font-mono text-[10px] font-bold flex items-center justify-center leading-none">
                   {totalItemsCount}
                 </span>
               )}
             </button>
-
-            {/* Theme Mode Toggle Trigger */}
-            <button
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="p-1 rounded-full text-vortx-gray hover:text-vortx-white transition flex items-center justify-center"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-vortx-white hover:rotate-45 transition duration-300" />
-              ) : (
-                <Moon className="w-5 h-5 text-vortx-white hover:-rotate-12 transition duration-300" />
-              )}
-            </button>
-
-            {/* Mobile Menu Icon */}
-            <button 
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden text-vortx-gray hover:text-vortx-white transition"
-            >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Dropdown Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden bg-vortx-black border-b border-vortx-white/10 px-4 py-6 space-y-4 font-display text-xs font-bold tracking-widest">
-            {navLinks.map((link) => (
-              <Link 
-                key={link.href} 
-                href={link.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`block py-2 transition ${
-                  isLinkActive(link.href) ? 'text-vortx-white font-bold' : 'text-vortx-gray hover:text-vortx-white'
-                }`}
-              >
-                <span className="relative pb-1">
-                  {link.label}
-                  {isLinkActive(link.href) && (
-                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-vortx-white rounded-full" />
-                  )}
-                </span>
-              </Link>
-            ))}
+      {/* Mobile Navigation Drawer */}
+      <Drawer
+        open={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+        side="left"
+        widthClassName="w-80 max-w-[85vw]"
+        ariaLabel="Mobile navigation"
+      >
+        <div className="px-6 py-5 border-b border-vortx-white/10 flex items-center justify-between bg-vortx-black">
+          <Logo size="sm" showTagline={false} />
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+            className="p-1.5 text-vortx-gray hover:text-vortx-white transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-6 py-6 flex flex-col justify-between gap-8">
+          <div className="divide-y divide-vortx-white/10">
+            {navLinks.map((link) => {
+              const active = isLinkActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center justify-between py-4 font-display text-base font-extrabold uppercase tracking-wider transition ${
+                    active ? 'text-vortx-white' : 'text-vortx-gray hover:text-vortx-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {active && <span className="w-1.5 h-1.5 bg-vortx-red" />}
+                    {link.label}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-vortx-gray/60" />
+                </Link>
+              );
+            })}
+
+            <Link
+              href="/shop?filter=preorder"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center justify-between py-4 font-display text-base font-extrabold uppercase tracking-wider text-vortx-gray hover:text-vortx-white transition"
+            >
+              <span>Pre-Orders</span>
+              <ChevronRight className="w-4 h-4 text-vortx-gray/60" />
+            </Link>
+
             {user?.role === 'admin' && (
-              <Link 
+              <Link
                 href="/admin"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block text-vortx-white bg-vortx-white/10 px-3 py-2 border border-vortx-white/20 rounded hover:bg-vortx-white/20 transition text-center"
+                className="flex items-center justify-between py-4 font-mono text-xs font-bold uppercase tracking-widest text-vortx-white"
               >
-                ADMIN PORTAL
+                <span className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-vortx-red" />
+                  Admin Portal
+                </span>
+                <ChevronRight className="w-4 h-4 text-vortx-gray/60" />
               </Link>
             )}
+          </div>
 
+          <div className="space-y-3 border-t border-vortx-white/10 pt-5">
             <button
-              onClick={() => {
-                toggleTheme();
-                setIsMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center justify-between py-2 text-vortx-gray hover:text-vortx-white border-t border-vortx-white/10 pt-4 transition"
+              type="button"
+              onClick={() => toggleTheme()}
+              className="w-full flex items-center justify-between py-2.5 px-3 border border-vortx-white/15 bg-vortx-black/50 text-xs font-mono uppercase tracking-wider text-vortx-white"
             >
-              <span>THEME MODE</span>
-              <span className="flex items-center gap-1.5 text-2xs uppercase font-mono font-bold text-vortx-white">
+              <span>Appearance</span>
+              <span className="inline-flex items-center gap-1.5 text-vortx-gray">
                 {theme === 'dark' ? (
                   <>
-                    <Sun className="w-4 h-4 text-vortx-white" /> DARK MODE
+                    <Sun className="w-3.5 h-3.5 text-vortx-white" /> Dark
                   </>
                 ) : (
                   <>
-                    <Moon className="w-4 h-4 text-vortx-white" /> LIGHT MODE
+                    <Moon className="w-3.5 h-3.5 text-vortx-white" /> Light
                   </>
                 )}
               </span>
             </button>
-            {user && (
-              <button 
-                onClick={() => {
-                  logout();
-                  setIsMobileMenuOpen(false);
-                }}
-                className="w-full py-2.5 border border-vortx-white/20 text-vortx-gray text-center hover:border-vortx-white hover:text-vortx-white transition"
-              >
-                LOG OUT
-              </button>
-            )}
-          </div>
-        )}
-      </header>
 
-      {/* Cart Drawer Sliding Panel */}
-      {isCartOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
-          {/* Backdrop Overlay */}
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-            onClick={closeCart}
-          />
-
-          <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-md bg-vortx-dark border-l border-vortx-white/20 flex flex-col elevated">
-              {/* Cart Header */}
-              <div className="px-6 py-5 bg-vortx-gray-dark border-b border-vortx-white/10 flex items-center justify-between">
-                <span className="font-sans text-base font-bold tracking-widest text-vortx-white">YOUR GEAR ({totalItemsCount})</span>
-                <button
-                  onClick={closeCart}
-                  aria-label="Close Shopping Cart"
-                  className="p-1 hover:bg-vortx-white/10 rounded transition text-vortx-gray hover:text-vortx-white"
+            {user ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/profile"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="py-3 border border-vortx-white/20 text-center font-sans text-xs font-semibold uppercase tracking-widest text-vortx-white"
                 >
-                  <X className="w-5 h-5" />
+                  Account
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="py-3 border border-vortx-white/20 text-center font-sans text-xs font-semibold uppercase tracking-widest text-vortx-gray hover:text-vortx-white"
+                >
+                  Log Out
                 </button>
               </div>
-
-              {/* Dynamic Free Shipping Progress Bar */}
-              <div className="px-6 py-3 bg-vortx-black/80 border-b border-vortx-white/10 space-y-1.5">
-                <div className="flex justify-between items-center text-2xs font-bold tracking-wider uppercase">
-                  {cartSubtotal >= shippingThreshold ? (
-                    <span className="text-emerald-400 flex items-center gap-1">
-                      <Truck className="w-3.5 h-3.5" /> 🎉 YOU&apos;VE UNLOCKED FREE EXPRESS SHIPPING!
-                    </span>
-                  ) : (
-                    <span className="text-vortx-white flex items-center gap-1">
-                      <Truck className="w-3.5 h-3.5 text-vortx-gray" /> ADD {formatPrice(shippingThreshold - cartSubtotal)} MORE FOR FREE SHIPPING
-                    </span>
-                  )}
-                  <span className="font-mono text-vortx-gray">{Math.round(freeShippingProgress)}%</span>
-                </div>
-                <div className="w-full h-1.5 bg-vortx-white/10 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-vortx-white transition-all duration-500 rounded-full" 
-                    style={{ width: `${freeShippingProgress}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Cart List */}
-              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-                {cart.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
-                    <ShoppingBag className="w-12 h-12 text-vortx-gray/40 stroke-[1]" />
-                    <p className="font-sans text-sm font-bold tracking-wider text-vortx-gray">YOUR CART IS EMPTY</p>
-                    <Link
-                      href="/shop"
-                      onClick={closeCart}
-                      className="inline-block px-6 py-2.5 bg-vortx-white text-vortx-black font-sans text-xs font-bold tracking-widest hover:bg-vortx-white/90 active:scale-95 transition"
-                    >
-                      BROWSE CATALOG
-                    </Link>
-                  </div>
-                ) : (
-                  cart.map((item) => (
-                    <div key={item.variantId} className="flex gap-4 p-4 border border-vortx-white/10 bg-vortx-black/50 rounded">
-                      <img 
-                        src={item.image} 
-                        alt={item.name} 
-                        className="w-20 h-24 object-cover border border-vortx-white/10 bg-vortx-dark flex-shrink-0"
-                      />
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div>
-                          <div className="flex justify-between items-start">
-                            <h4 className="font-sans text-base font-bold tracking-wide text-vortx-white truncate mr-2">{item.name.toUpperCase()}</h4>
-                            <button 
-                              onClick={() => removeFromCart(item.variantId)}
-                              className="text-vortx-gray hover:text-vortx-white transition"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                          <div className="text-sm text-vortx-gray mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
-                            <span>SIZE: {item.size}</span>
-                            <span>|</span>
-                            <span>COLOR: {item.color}</span>
-                          </div>
-                          {item.isPreOrder && (
-                            <span className="inline-block border border-vortx-white/30 text-vortx-white text-xs font-bold tracking-widest px-2 py-1 mt-1.5">
-                              PRE-ORDER (SHIPS {item.preOrderDate ? new Date(item.preOrderDate).toLocaleDateString() : 'LATER'})
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between mt-3">
-                          <div className="flex items-center border border-vortx-white/10 rounded overflow-hidden h-9">
-                            <button 
-                              onClick={() => updateCartQuantity(item.variantId, item.quantity - 1)}
-                              className="w-9 h-9 flex items-center justify-center hover:bg-vortx-white/10 text-sm font-bold transition"
-                            >
-                              -
-                            </button>
-                            <span className="w-10 text-center text-sm font-mono flex items-center justify-center h-9">{item.quantity}</span>
-                            <button 
-                              onClick={() => updateCartQuantity(item.variantId, item.quantity + 1)}
-                              className="w-9 h-9 flex items-center justify-center hover:bg-vortx-white/10 text-sm font-bold transition"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <span className="font-mono text-sm sm:text-base font-bold text-vortx-white">{formatPrice(item.price * item.quantity)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Checkout Footing */}
-              {cart.length > 0 && (
-                <div className="border-t border-vortx-white/10 px-6 py-5 bg-vortx-gray-dark/50 space-y-4">
-                  {/* Coupon section */}
-                  {couponCode ? (
-                    <div className="flex items-center justify-between text-xs border border-dashed border-vortx-white/20 p-2.5 rounded bg-vortx-white/5">
-                      <span className="font-mono text-vortx-white font-bold">CODE: {couponCode} (-{discountPercent}%)</span>
-                      <button onClick={removeCoupon} className="text-xs font-bold text-vortx-gray hover:text-vortx-white transition underline">
-                        Remove
-                      </button>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                      <input 
-                        type="text" 
-                        value={couponInput}
-                        onChange={(e) => {
-                          setCouponInput(e.target.value);
-                          setCouponError('');
-                        }}
-                        placeholder="ENTER COUPON (WELCOME10)" 
-                        className="flex-1 px-3 py-2.5 bg-vortx-black border border-vortx-white/25 text-xs text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/50 placeholder:font-sans uppercase"
-                      />
-                      <button 
-                        type="submit"
-                        className="px-4 py-2.5 border border-vortx-white text-vortx-white hover:bg-vortx-white hover:text-vortx-black text-xs font-sans font-bold tracking-widest transition duration-300"
-                      >
-                        APPLY
-                      </button>
-                    </form>
-                  )}
-                  {couponError && <p className="text-xs text-vortx-white font-medium">{couponError}</p>}
-
-                  {/* Pricing Tally */}
-                  <div className="space-y-2 text-sm font-medium text-vortx-gray">
-                    <div className="flex justify-between">
-                      <span>Subtotal</span>
-                      <span className="font-mono text-vortx-white">{formatPrice(cartSubtotal)}</span>
-                    </div>
-                    {discountPercent > 0 && (
-                      <div className="flex justify-between text-vortx-white">
-                        <span>Discount ({discountPercent}%)</span>
-                        <span className="font-mono">-{formatPrice(discountAmount)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span>Shipping</span>
-                      <span className="font-mono text-vortx-white">
-                        {shippingFee === 0 ? 'FREE' : formatPrice(shippingFee)}
-                      </span>
-                    </div>
-                    {shippingFee > 0 && (
-                      <p className="text-xs text-vortx-gray italic -mt-1">
-                        Add {formatPrice(shippingThreshold - cartSubtotal)} more to qualify for FREE shipping.
-                      </p>
-                    )}
-                    <div className="flex justify-between border-t border-vortx-white/10 pt-3 text-base font-bold text-vortx-white">
-                      <span>TOTAL</span>
-                      <span className="font-mono">{formatPrice(cartTotal)}</span>
-                    </div>
-                  </div>
-
-                  {/* Checkout CTA */}
-                  <Link
-                    href={user ? "/checkout" : "/auth?redirect=checkout"}
-                    onClick={closeCart}
-                    className="block w-full py-3.5 bg-vortx-white text-vortx-black font-sans text-xs sm:text-sm font-bold tracking-widest hover:bg-vortx-white/90 transition text-center"
-                  >
-                    PROCEED TO CHECKOUT
-                  </Link>
-                </div>
-              )}
-            </div>
+            ) : (
+              <Link
+                href="/auth"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="block w-full py-3.5 bg-vortx-white text-vortx-black text-center font-sans text-xs font-bold uppercase tracking-widest"
+              >
+                Sign In / Join
+              </Link>
+            )}
           </div>
-        </div>
-      )}
+        </nav>
+      </Drawer>
+
+      <CartDrawer />
     </>
   );
 }

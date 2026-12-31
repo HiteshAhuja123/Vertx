@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-worksans), 'Work Sans', sans-serif;
-  --font-display: var(--font-archivo), 'Archivo Expanded', sans-serif;
+  --font-sans: var(--font-worksans), 'Work Sans', system-ui, sans-serif;
+  --font-display: var(--font-archivo), 'Archivo', system-ui, sans-serif;
   --font-mono: var(--font-plexmono), 'IBM Plex Mono', ui-monospace, monospace;
   --spacing: 4px;
 
-  /* Micro type scale — replaces ad hoc text-[10px]/[9px]/[8px]/[7px] usage.
-     2xs is for badges/tags/prices, 3xs is for eyebrow labels/meta. */
-  --text-2xs: 0.625rem;
+  /* Editorial micro type scale — minimum 10px/11px for legibility on mobile & desktop */
+  --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1.4;
-  --text-3xs: 0.5rem;
-  --text-3xs--line-height: 1.4;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 1.35;
 
+  /* Core semantic palette */
   --color-vortx-black: var(--vortx-black);
   --color-vortx-dark: var(--vortx-dark);
   --color-vortx-gray-dark: var(--vortx-gray-dark);
@@ -20,44 +20,71 @@
   --color-vortx-gray-light: var(--vortx-gray-light);
   --color-vortx-white: var(--vortx-white);
   --color-vortx-red: var(--vortx-red);
+  --color-vortx-success: var(--vortx-success);
 }
 
 :root {
-  /* Ink foundation — warm near-black, not pure #000, dark by default. */
-  --vortx-black: #0d0c0a;
-  --vortx-dark: #17150f;
-  --vortx-gray-dark: #201d16;
-  --vortx-gray: #8f8878;
-  --vortx-gray-light: #34301f;
-  --vortx-white: #faf8f2;
-  /* Signal — reserved for sale price, active/wishlist state, and errors only. Never decorative. */
-  --vortx-red: #c1663a;
-  --background: #0d0c0a;
-  --foreground: #faf8f2;
+  /* VORTX Performance Editorial — Obsidian Dark Default */
+  --vortx-black: #09090b;
+  --vortx-dark: #111114;
+  --vortx-gray-dark: #18181c;
+  --vortx-gray: #94949e;
+  --vortx-gray-light: #27272d;
+  --vortx-white: #f5f5f7;
+  /* Signal — aligned with the VORTX red brand mark; reserved for sales, active accents, errors */
+  --vortx-red: #e11d2e;
+  --vortx-success: #22c55e;
+  --background: #09090b;
+  --foreground: #f5f5f7;
   color-scheme: dark;
 }
 
-[data-theme="light"], .light {
-  --vortx-black: #faf8f2;
+[data-theme="light"],
+.light {
+  /* VORTX Performance Editorial — Crisp Alabaster Light */
+  --vortx-black: #f7f6f2;
   --vortx-dark: #ffffff;
-  --vortx-gray-dark: #f1eee3;
-  --vortx-gray: #6b6455;
-  --vortx-gray-light: #ddd6c7;
-  --vortx-white: #17140f;
-  --vortx-red: #a3512e;
-  --background: #faf8f2;
-  --foreground: #17140f;
+  --vortx-gray-dark: #eceae3;
+  --vortx-gray: #5c5b57;
+  --vortx-gray-light: #d8d5cc;
+  --vortx-white: #0d0d0f;
+  --vortx-red: #c81424;
+  --vortx-success: #15803d;
+  --background: #f7f6f2;
+  --foreground: #0d0d0f;
   color-scheme: light;
 }
 
 @layer base {
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     box-sizing: border-box;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--vortx-red);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--vortx-white);
+    outline-offset: 2px;
   }
 }
 
-/* Custom interactive cursor support */
-a, button, select, input[type="submit"], [role="button"], label {
+a,
+button,
+select,
+input[type="submit"],
+[role="button"],
+label {
   cursor: pointer;
 }
 
@@ -65,17 +92,40 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Catalog filters use explicit gaps so their rhythm is preserved even when
-   utility variants are unavailable in constrained renderers. */
+/* Editorial container rhythm */
+.vortx-container {
+  width: 100%;
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .vortx-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .vortx-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
 .catalog-filters {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 32px;
 }
 
 .catalog-filter-group {
@@ -83,34 +133,37 @@ body {
   flex-direction: column;
 }
 
-@media (min-width: 1024px) {
-  .catalog-filters {
-    gap: 48px;
-  }
-}
-
-/* Custom premium scrollbar */
+/* Subtle architectural scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--background);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--vortx-gray-light);
-  border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--vortx-gray);
 }
 
-/* Premium Shimmer Skeleton Loader — the one animation that communicates
-   something real (a loading state), so it's the one that stays. */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
@@ -119,29 +172,29 @@ body {
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 0%,
-    rgba(255, 255, 255, 0.12) 50%,
-    rgba(255, 255, 255, 0.03) 100%
+    color-mix(in srgb, var(--vortx-white) 4%, transparent) 0%,
+    color-mix(in srgb, var(--vortx-white) 12%, transparent) 50%,
+    color-mix(in srgb, var(--vortx-white) 4%, transparent) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite ease-in-out;
 }
 
-/* Restrained hover: image crossfades from grayscale to color. No scale, no tilt. */
-.img-hover {
-  transition: filter 0.4s ease;
-}
-
-/* Retained for /admin only (internal tool, out of scope for this design pass) —
-   not used anywhere in the customer-facing surfaces. */
 .glassmorphism {
-  background: color-mix(in srgb, var(--vortx-dark) 85%, transparent);
+  background: color-mix(in srgb, var(--vortx-dark) 88%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid color-mix(in srgb, var(--vortx-white) 12%, transparent);
 }
 
-/* Drawers & modals: the only surfaces allowed a shadow, at one elevation. */
 .elevated {
-  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.65);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

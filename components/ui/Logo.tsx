@@ -1,32 +1,53 @@
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface LogoProps {
   size?: 'sm' | 'md';
   tagline?: string;
+  showTagline?: boolean;
+  hideTaglineOnMobile?: boolean;
   className?: string;
 }
 
-export function Logo({ size = 'sm', tagline = 'WARRIORS, NOT WATCHERS.', className = '' }: LogoProps) {
-  // Brand mark is a flat-red PNG (background removed) — it reads the same in both
-  // themes, so only the wordmark below needs to track vortx-white per theme.
-  const mark = size === 'md' ? 'h-9 sm:h-10' : 'h-8 sm:h-9';
+export function Logo({
+  size = 'sm',
+  tagline = 'FOR WARRIORS, NOT WATCHERS.',
+  showTagline = true,
+  hideTaglineOnMobile = false,
+  className = '',
+}: LogoProps) {
+  const markSize = size === 'md' ? 40 : 32;
   const wordmark =
     size === 'md'
-      ? 'text-xl sm:text-2xl tracking-[0.25em]'
-      : 'text-lg sm:text-xl md:text-2xl tracking-[0.22em] group-hover:tracking-[0.25em]';
+      ? 'text-xl sm:text-2xl tracking-[0.26em]'
+      : 'text-base sm:text-xl tracking-[0.22em] sm:tracking-[0.24em]';
 
   return (
-    <Link href="/" className={`group flex items-center gap-2.5 sm:gap-3 ${className}`}>
-      <img
+    <Link
+      href="/"
+      className={`group inline-flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink-0 ${className}`}
+    >
+      <Image
         src="/logo-mark.png"
-        alt=""
-        className={`${mark} w-auto transition-transform duration-300 group-hover:scale-105`}
+        alt="VORTX mark"
+        width={Math.round(markSize * 1.4)}
+        height={markSize}
+        priority
+        className={`${size === 'md' ? 'h-8 sm:h-9' : 'h-6 sm:h-8'
+          } w-auto object-contain flex-shrink-0 transition-transform duration-300 group-hover:scale-105`}
       />
-      <div className="flex flex-col justify-center">
-        <span className={`font-display font-extrabold text-vortx-white transition ${wordmark}`}>VORTX</span>
-        <span className="text-2xs sm:text-xs font-bold tracking-[0.1em] text-vortx-gray/80 -mt-0.5 whitespace-nowrap">
-          {tagline}
+      <div className="flex flex-col justify-center leading-none min-w-0">
+        <span className={`font-display font-black text-vortx-white transition-colors ${wordmark}`}>
+          VORTX
         </span>
+        {showTagline && (
+          <span
+            className={`font-mono text-[9px] sm:text-3xs font-medium tracking-[0.14em] text-vortx-gray mt-1 whitespace-nowrap ${hideTaglineOnMobile ? 'hidden sm:block' : 'block'
+              }`}
+          >
+            {tagline}
+          </span>
+        )}
       </div>
     </Link>
   );

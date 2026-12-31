@@ -1,32 +1,42 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { useStore, Order } from '@/components/StoreContext';
-import { createReview } from '@/lib/supabase';
-import { ShoppingBag, MapPin, ClipboardList, CheckCircle, Package, Send, X, Star } from 'lucide-react';
+import Image from 'next/image';
+import {
+  ClipboardList,
+  CheckCircle,
+  Package,
+  Send,
+  X,
+  Star,
+  Heart,
+  LogOut,
+  MapPin,
+  Trash2,
+} from 'lucide-react';
+import { useStore, type Order } from '@/components/StoreContext';
+import { createReview, fetchSupabaseProducts } from '@/lib/supabase';
 import { formatPrice } from '@/products';
 import { logAutomation } from '@/lib/email';
 import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ProductCard, type ProductCardProduct } from '@/components/commerce/ProductCard';
 
 function ProfilePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [successOrderNum, setSuccessOrderNum] = useState('');
+  const initialOrderNum = searchParams?.get('order') || '';
+  const [showSuccessModal, setShowSuccessModal] = useState(Boolean(initialOrderNum));
+  const [successOrderNum] = useState(initialOrderNum);
 
-  const { 
-    user, 
-    orders, 
-    addresses, 
-    deleteAddress, 
-    logout 
-  } = useStore();
+  const { user, orders, addresses, wishlist, deleteAddress, logout } = useStore();
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  
-  // Review form states
+  const [allCatalogProducts, setAllCatalogProducts] = useState<ProductCardProduct[]>([]);
+
   const [reviewProductId, setReviewProductId] = useState('');
   const [reviewProductName, setReviewProductName] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
@@ -41,17 +51,31 @@ function ProfilePageContent() {
   }, [user, router]);
 
   useEffect(() => {
-    const orderNumFromUrl = searchParams?.get('order') || '';
-    if (orderNumFromUrl) {
-      // Captured into state once, before the URL is cleaned up — reading straight
-      // from searchParams for display would go blank once replaceState fires below.
-      setSuccessOrderNum(orderNumFromUrl);
-      setShowSuccessModal(true);
-      // Clean query parameters from URL
+    if (initialOrderNum && typeof window !== 'undefined') {
       window.history.replaceState({}, '', '/profile');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [initialOrderNum]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCatalog = async () => {
+      try {
+        const all = await fetchSupabaseProducts();
+        if (active && Array.isArray(all)) setAllCatalogProducts(all);
+      } catch {
+        // Keep empty on failure
+      }
+    };
+    loadCatalog();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const wishlistProducts = useMemo(
+    () => allCatalogProducts.filter((p) => wishlist.includes(p.id)),
+    [allCatalogProducts, wishlist]
+  );
 
   if (!user) return null;
 
@@ -70,19 +94,18 @@ function ProfilePageContent() {
 
     try {
       await createReview(user.id, reviewProductId, reviewRating, reviewComment);
-      
-      // Log automation update
-      logAutomation('EMAIL', `✉️ Review Received: User ${user.email} submitted review on product: ${reviewProductName}`);
-      logAutomation('SYSTEM', `⚙️ Community Rating update logs compiled.`);
-
+      logAutomation(
+        'EMAIL',
+        `Review Received: User ${user.email} submitted review on product: ${reviewProductName}`
+      );
       setReviewSubmitted(true);
       setTimeout(() => {
         setReviewProductId('');
         setReviewComment('');
         setReviewSubmitted(false);
-      }, 2000);
-    } catch (err: any) {
-      setReviewError(err.message || 'Failed to submit review.');
+      }, 1800);
+    } catch (err: unknown) {
+      setReviewError(err instanceof Error ? err.message : 'Failed to submit review.');
     }
   };
 
@@ -91,385 +114,498 @@ function ProfilePageContent() {
     const currentIdx = steps.indexOf(orderStatus);
     const stepIdx = steps.indexOf(step);
 
-    if (orderStatus === 'cancelled') return 'bg-red-500/20 text-red-500 border-red-500/20';
-
+    if (orderStatus === 'cancelled') {
+      return 'bg-vortx-red/15 text-vortx-red border-vortx-red/40';
+    }
     if (stepIdx <= currentIdx) {
       return 'bg-vortx-white text-vortx-black border-vortx-white';
     }
-    return 'border-vortx-white/20 text-vortx-gray';
+    return 'border-vortx-white/20 text-vortx-gray bg-vortx-black';
+  };
+
+  const getStatusTone = (status: Order['status']) => {
+    if (status === 'delivered') return 'success' as const;
+    if (status === 'cancelled') return 'signal' as const;
+    if (status === 'shipped' || status === 'paid') return 'solid' as const;
+    return 'outline' as const;
   };
 
   return (
-    <div className="py-12 bg-vortx-black min-h-screen text-vortx-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Header Block */}
-        <div className="border-b border-vortx-white/10 pb-8 mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-wide break-words">WARRIOR ACCOUNT</h1>
-            <p className="text-xs text-vortx-gray uppercase font-semibold font-mono tracking-wider mt-1">ID: {user.id}</p>
+    <div className="bg-vortx-black min-h-screen text-vortx-white pb-20">
+      <section className="border-b border-vortx-white/10 bg-vortx-dark/40 py-10 sm:py-14">
+        <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="space-y-2">
+            <p className="font-mono text-2xs uppercase tracking-[0.22em] text-vortx-gray">
+              Athlete Account
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight uppercase text-vortx-white">
+              {user.fullName || 'My Account'}
+            </h1>
+            <p className="font-mono text-xs text-vortx-gray">{user.email}</p>
           </div>
-          <button
-            onClick={logout}
-            className="px-6 py-3 border border-vortx-white text-vortx-white font-sans text-sm font-bold tracking-widest hover:bg-vortx-white hover:text-vortx-black transition uppercase w-full sm:w-auto"
-          >
-            LOG OUT
-          </button>
+          <Button type="button" variant="outline" size="md" onClick={logout}>
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Log Out</span>
+          </Button>
         </div>
+      </section>
 
-        {/* Dashboard Grid layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          
-          {/* Left Panel: Profile info & Saved addresses (4/12) */}
-          <div className="lg:col-span-4 space-y-8">
-            
-            {/* PROFILE INFO CARD */}
-            <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 space-y-4">
-              <h3 className="font-sans text-base font-bold tracking-wider text-vortx-white uppercase border-b border-vortx-white/10 pb-3">PROFILE DETAILS</h3>
-              
-              <div className="space-y-4 text-base">
+      <div className="vortx-container pt-10 space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-4 space-y-6">
+            <div className="p-6 border border-vortx-white/12 bg-vortx-dark/45 space-y-5">
+              <h2 className="font-display text-sm font-extrabold tracking-widest uppercase text-vortx-white border-b border-vortx-white/10 pb-3">
+                Profile Details
+              </h2>
+              <dl className="space-y-4 text-sm">
                 <div>
-                  <span className="text-sm text-vortx-gray block uppercase font-bold">Full Name</span>
-                  <span className="font-medium text-vortx-white">{user.fullName}</span>
+                  <dt className="font-mono text-3xs uppercase tracking-widest text-vortx-gray">
+                    Full Name
+                  </dt>
+                  <dd className="text-vortx-white font-medium mt-0.5">{user.fullName}</dd>
                 </div>
                 <div>
-                  <span className="text-sm text-vortx-gray block uppercase font-bold">Email Address</span>
-                  <span className="font-medium text-vortx-white font-mono">{user.email}</span>
+                  <dt className="font-mono text-3xs uppercase tracking-widest text-vortx-gray">
+                    Email
+                  </dt>
+                  <dd className="text-vortx-white font-mono text-xs mt-0.5">{user.email}</dd>
                 </div>
                 <div>
-                  <span className="text-sm text-vortx-gray block uppercase font-bold">Mobile Phone</span>
-                  <span className="font-medium text-vortx-white font-mono">{user.phone || 'Not added'}</span>
+                  <dt className="font-mono text-3xs uppercase tracking-widest text-vortx-gray">
+                    Phone
+                  </dt>
+                  <dd className="text-vortx-white font-mono text-xs mt-0.5">
+                    {user.phone || 'Not added'}
+                  </dd>
                 </div>
                 <div>
-                  <span className="text-sm text-vortx-gray block uppercase font-bold">Role Permissions</span>
-                  <span className="inline-block bg-vortx-white/10 px-2.5 py-1 rounded text-xs font-bold text-vortx-white uppercase">{user.role}</span>
+                  <dt className="font-mono text-3xs uppercase tracking-widest text-vortx-gray">
+                    Account Role
+                  </dt>
+                  <dd className="mt-1">
+                    <Badge tone="muted">{user.role}</Badge>
+                  </dd>
                 </div>
+              </dl>
+            </div>
+
+            <div className="p-6 border border-vortx-white/12 bg-vortx-dark/45 space-y-5">
+              <div className="flex items-center justify-between border-b border-vortx-white/10 pb-3">
+                <h2 className="font-display text-sm font-extrabold tracking-widest uppercase text-vortx-white">
+                  Saved Addresses
+                </h2>
+                <span className="font-mono text-xs text-vortx-gray">({addresses.length})</span>
               </div>
-            </div>
 
-            {/* SAVED ADDRESSES */}
-            <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 space-y-4">
-              <h3 className="font-sans text-base font-bold tracking-wider text-vortx-white uppercase border-b border-vortx-white/10 pb-3">SAVED ADDRESSES ({addresses.length})</h3>
-              
               {addresses.length === 0 ? (
-                <p className="text-sm text-vortx-gray italic">No saved delivery addresses found.</p>
+                <div className="py-6 text-center space-y-2">
+                  <MapPin className="w-5 h-5 text-vortx-gray/40 mx-auto" />
+                  <p className="text-xs text-vortx-gray">
+                    Addresses you add during checkout will appear here.
+                  </p>
+                </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   {addresses.map((addr) => (
-                    <div key={addr.id} className="p-3.5 bg-vortx-black/40 border border-vortx-white/10 rounded flex flex-col sm:flex-row justify-between sm:items-start gap-3">
-                      <div className="text-base flex-grow">
-                        <span className="font-sans text-xs font-bold tracking-widest text-vortx-white bg-vortx-white/10 px-2 py-0.5 rounded uppercase mb-1.5 inline-block">{addr.type}</span>
-                        <p className="font-medium text-vortx-white">{addr.addressLine1}</p>
-                        {addr.addressLine2 && <p className="text-vortx-gray text-sm mt-0.5">{addr.addressLine2}</p>}
-                        <p className="text-vortx-gray text-sm mt-0.5">{addr.city}, {addr.state} - {addr.postalCode}</p>
-                        <p className="text-sm text-vortx-gray font-mono font-medium mt-1">PHONE: {addr.phone}</p>
+                    <div
+                      key={addr.id}
+                      className="p-4 bg-vortx-black/60 border border-vortx-white/10 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <Badge tone="muted">{addr.type}</Badge>
+                        <button
+                          type="button"
+                          onClick={() => deleteAddress(addr.id)}
+                          aria-label="Delete address"
+                          className="text-vortx-gray hover:text-vortx-red transition p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      <button 
-                        onClick={() => deleteAddress(addr.id)}
-                        className="text-xs font-bold font-sans tracking-widest text-red-500 hover:text-red-400 transition uppercase text-left sm:text-right mt-1 sm:mt-0"
-                      >
-                        DELETE ADDRESS
-                      </button>
+                      <p className="text-sm font-medium text-vortx-white pt-1">
+                        {addr.addressLine1}
+                      </p>
+                      {addr.addressLine2 && (
+                        <p className="text-xs text-vortx-gray">{addr.addressLine2}</p>
+                      )}
+                      <p className="text-xs text-vortx-gray">
+                        {addr.city}, {addr.state} — {addr.postalCode}
+                      </p>
+                      <p className="font-mono text-2xs text-vortx-gray pt-1">
+                        +91 {addr.phone}
+                      </p>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-
           </div>
 
-          {/* Right Panel: Orders history & tracking lists (8/12) */}
-          <div className="lg:col-span-8 space-y-8">
-            
-            {/* ORDERS TABLE */}
-            <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 space-y-6">
-              <h3 className="font-sans text-base font-bold tracking-wider text-vortx-white uppercase border-b border-vortx-white/10 pb-3">ORDER HISTORY ({orders.length})</h3>
-              
+          <div id="orders" className="lg:col-span-8 scroll-mt-28 space-y-6">
+            <div className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/45 space-y-6">
+              <div className="flex items-center justify-between border-b border-vortx-white/10 pb-4">
+                <h2 className="font-display text-base sm:text-lg font-extrabold tracking-wide uppercase text-vortx-white">
+                  Order History &amp; Tracking
+                </h2>
+                <span className="font-mono text-xs text-vortx-gray">({orders.length})</span>
+              </div>
+
               {orders.length === 0 ? (
-                <div className="text-center py-12 border border-dashed border-vortx-white/10 rounded space-y-4">
-                  <ClipboardList className="w-10 h-10 text-vortx-gray/40 stroke-[1] mx-auto" />
-                  <p className="text-sm text-vortx-gray">You have not placed any orders yet.</p>
-                  <Link 
-                    href="/shop"
-                    className="inline-block px-5 py-2.5 bg-vortx-white text-vortx-black font-sans text-xs font-bold tracking-widest hover:bg-vortx-white/95 transition"
-                  >
-                    GO TO SHOP
-                  </Link>
-                </div>
+                <EmptyState
+                  icon={<ClipboardList className="w-9 h-9 stroke-[1.25]" />}
+                  title="No Orders Yet"
+                  description="Once you place an order, you can track dispatch milestones and courier details here."
+                  action={{ label: 'Explore Collection', href: '/shop' }}
+                />
               ) : (
                 <div className="space-y-4">
-                  {orders.map((ord) => (
-                    <div 
-                      key={ord.id} 
-                      className={`p-4 border rounded transition-all duration-300 ${
-                        selectedOrder?.id === ord.id 
-                          ? 'border-vortx-white bg-vortx-white/5' 
-                          : 'border-vortx-white/10 bg-vortx-black/35 hover:border-vortx-white/25'
-                      }`}
-                    >
-                      {/* Brief headers */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-vortx-white/5 pb-3.5 mb-3 text-base">
-                        <div className="space-y-1">
-                          <span className="text-xs sm:text-sm text-vortx-gray block uppercase font-bold">ORDER NO</span>
-                          <span className="font-mono font-bold text-xs sm:text-sm text-vortx-white">{ord.orderNumber}</span>
-                        </div>
-                        <div className="space-y-1">
-                          <span className="text-xs sm:text-sm text-vortx-gray block uppercase font-bold">DATE PLACED</span>
-                          <span className="font-mono text-xs sm:text-sm text-vortx-white">{new Date(ord.createdAt).toLocaleDateString()}</span>
-                        </div>
-                        <div className="space-y-1">
-                          <span className="text-xs sm:text-sm text-vortx-gray block uppercase font-bold">TOTAL AMOUNT</span>
-                          <span className="font-mono font-bold text-xs sm:text-sm text-vortx-white">{formatPrice(ord.totalAmount)}</span>
-                        </div>
-                        <div className="space-y-1">
-                          <span className="text-xs sm:text-sm text-vortx-gray block uppercase font-bold">DELIVERY STATUS</span>
-                          <div>
-                            <span className={`inline-block font-sans text-2xs sm:text-xs font-bold tracking-widest px-2.5 py-1 rounded uppercase ${
-                              ord.status === 'delivered' 
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                                : ord.status === 'cancelled'
-                                ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                                : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
-                            }`}>
-                              {ord.status}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Items list */}
-                      <div className="space-y-3 mb-4">
-                        {ord.items.map((item) => (
-                          <div key={item.id} className="flex gap-3 justify-between items-center text-base">
-                            <div className="flex items-center gap-3">
-                              <img src={item.imageUrl} alt={item.productName} className="w-10 h-12 object-cover border border-vortx-white/10 animate-in fade-in" />
-                              <div>
-                                <p className="font-sans font-bold text-vortx-white text-sm tracking-wide uppercase">{item.productName}</p>
-                                <p className="text-sm text-vortx-gray mt-0.5 font-mono">SIZE: {item.size} | QTY: {item.quantity}</p>
-                              </div>
-                            </div>
-                            <span className="font-mono text-base text-vortx-white">{formatPrice(item.unitPrice * item.quantity)}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Details dropdown trigger */}
-                      <div className="flex justify-between items-center border-t border-vortx-white/5 pt-3">
-                        <button
-                          onClick={() => setSelectedOrder(selectedOrder?.id === ord.id ? null : ord)}
-                          className="text-sm font-sans font-bold tracking-widest text-vortx-white hover:underline uppercase"
-                        >
-                          {selectedOrder?.id === ord.id ? 'HIDE TRACKING RECEIPT' : 'TRACK SHIPPING TIMELINE'}
-                        </button>
-                        
-                        {/* Write review shortcut if delivered */}
-                        {ord.status === 'delivered' && (
-                          <button
-                            onClick={() => {
-                              setReviewProductId(ord.items[0].productId);
-                              setReviewProductName(ord.items[0].productName);
-                            }}
-                            className="text-sm border border-vortx-white/30 text-vortx-white hover:bg-vortx-white hover:text-vortx-black px-4 py-2 transition font-sans font-bold tracking-widest uppercase"
-                          >
-                            LEAVE FEEDBACK
-                          </button>
-                        )}
-                      </div>
-
-                      {/* SHIPROCKET TRACKER INTEGRATION DETAILS */}
-                      {selectedOrder?.id === ord.id && (
-                        <div className="mt-6 p-5 bg-vortx-black/80 rounded border border-vortx-white/15 space-y-6 animate-in slide-in-from-top-3 duration-300">
-                          
-                          {/* Shipping address receipt */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base font-mono pb-4 border-b border-vortx-white/5">
+                  {orders.map((ord) => {
+                    const isOpen = selectedOrder?.id === ord.id;
+                    return (
+                      <div
+                        key={ord.id}
+                        className={`border transition-colors ${
+                          isOpen
+                            ? 'border-vortx-white bg-vortx-white/[0.03]'
+                            : 'border-vortx-white/12 bg-vortx-black/50 hover:border-vortx-white/25'
+                        }`}
+                      >
+                        <div className="p-4 sm:p-5 space-y-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-vortx-white/10 pb-4">
                             <div>
-                              <span className="text-sm text-vortx-gray block uppercase font-sans font-bold">SHIPPING TO:</span>
-                              <p className="text-vortx-white mt-1 uppercase font-sans">{ord.shippingAddress.addressLine1}</p>
-                              <p className="text-vortx-gray mt-0.5 uppercase font-sans">{ord.shippingAddress.city}, {ord.shippingAddress.state} - {ord.shippingAddress.postalCode}</p>
+                              <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                                Order No
+                              </span>
+                              <span className="font-mono text-xs sm:text-sm font-semibold text-vortx-white">
+                                {ord.orderNumber}
+                              </span>
                             </div>
                             <div>
-                              <span className="text-sm text-vortx-gray block uppercase font-sans font-bold">COURIER INFORMATION:</span>
-                              <p className="text-vortx-white mt-1 uppercase font-sans">PARTNER: {ord.courierName || 'Shiprocket Sandbox'}</p>
-                              <p className="text-vortx-gray mt-0.5 font-sans">TRACKING ID: {ord.trackingNumber || 'PENDING ASSIGNMENT'}</p>
+                              <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                                Placed
+                              </span>
+                              <span className="font-mono text-xs sm:text-sm text-vortx-white">
+                                {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                                Total
+                              </span>
+                              <span className="font-mono text-xs sm:text-sm font-semibold text-vortx-white">
+                                {formatPrice(ord.totalAmount)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block mb-1">
+                                Status
+                              </span>
+                              <Badge tone={getStatusTone(ord.status)}>{ord.status}</Badge>
                             </div>
                           </div>
 
-                          {/* Horizontal Shipment milestones */}
-                          <div className="space-y-4">
-                            <span className="text-sm font-sans font-bold tracking-widest text-vortx-gray block uppercase">SHIPROCKET DELIVERY STATUS:</span>
-                            
-                            <div className="grid grid-cols-4 gap-2 relative">
-                              {/* progress connection line */}
-                              <div className="absolute top-[15px] left-[12%] right-[12%] h-[1px] bg-vortx-white/10 z-0" />
-                              
-                              {/* Step 1: Placed */}
-                              <div className="flex flex-col items-center text-center z-10 space-y-2">
-                                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-mono font-bold transition z-10 ${getStatusStepClass(ord.status, 'pending')}`}>
-                                  {ord.status !== 'pending' && ord.status !== 'cancelled' ? '✓' : '1'}
+                          <div className="space-y-3">
+                            {ord.items.map((item) => (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="relative w-11 h-14 bg-vortx-gray-dark border border-vortx-white/10 flex-shrink-0 overflow-hidden">
+                                    {item.imageUrl && (
+                                      <Image
+                                        src={item.imageUrl}
+                                        alt={item.productName}
+                                        fill
+                                        sizes="44px"
+                                        className="object-cover"
+                                      />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="font-sans text-xs sm:text-sm font-semibold text-vortx-white uppercase truncate">
+                                      {item.productName}
+                                    </p>
+                                    <p className="font-mono text-2xs text-vortx-gray uppercase">
+                                      Size {item.size} · Qty {item.quantity}
+                                    </p>
+                                  </div>
                                 </div>
-                                <span className="text-2xs sm:text-xs font-sans font-bold tracking-normal sm:tracking-wider text-vortx-white uppercase">ORDERED</span>
+                                <span className="font-mono text-xs sm:text-sm text-vortx-white whitespace-nowrap">
+                                  {formatPrice(item.unitPrice * item.quantity)}
+                                </span>
                               </div>
-
-                              {/* Step 2: Paid */}
-                              <div className="flex flex-col items-center text-center z-10 space-y-2">
-                                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-mono font-bold transition z-10 ${getStatusStepClass(ord.status, 'paid')}`}>
-                                  {ord.status === 'shipped' || ord.status === 'delivered' ? '✓' : '2'}
-                                </div>
-                                <span className="text-2xs sm:text-xs font-sans font-bold tracking-normal sm:tracking-wider text-vortx-white uppercase">PACKED</span>
-                              </div>
-
-                              {/* Step 3: Shipped */}
-                              <div className="flex flex-col items-center text-center z-10 space-y-2">
-                                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-mono font-bold transition z-10 ${getStatusStepClass(ord.status, 'shipped')}`}>
-                                  {ord.status === 'delivered' ? '✓' : '3'}
-                                </div>
-                                <span className="text-2xs sm:text-xs font-sans font-bold tracking-normal sm:tracking-wider text-vortx-white uppercase">SHIPPED</span>
-                              </div>
-
-                              {/* Step 4: Delivered */}
-                              <div className="flex flex-col items-center text-center z-10 space-y-2">
-                                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-mono font-bold transition z-10 ${getStatusStepClass(ord.status, 'delivered')}`}>
-                                  4
-                                </div>
-                                <span className="text-2xs sm:text-xs font-sans font-bold tracking-normal sm:tracking-wider text-vortx-white uppercase">DELIVERED</span>
-                              </div>
-                            </div>
+                            ))}
                           </div>
 
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-vortx-white/10 pt-3.5">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedOrder(isOpen ? null : ord)}
+                              className="font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-white underline underline-offset-4 hover:text-vortx-white/80"
+                            >
+                              {isOpen ? 'Hide Tracking Details' : 'Track Shipment Timeline'}
+                            </button>
+
+                            {ord.status === 'delivered' && ord.items[0] && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setReviewProductId(ord.items[0].productId);
+                                  setReviewProductName(ord.items[0].productName);
+                                }}
+                              >
+                                Leave Review
+                              </Button>
+                            )}
+                          </div>
+
+                          {isOpen && (
+                            <div className="mt-2 p-5 bg-vortx-black border border-vortx-white/12 space-y-6">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs border-b border-vortx-white/10 pb-4">
+                                <div className="space-y-1">
+                                  <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                                    Shipping Destination
+                                  </span>
+                                  <p className="text-vortx-white font-medium">
+                                    {ord.shippingAddress.addressLine1}
+                                  </p>
+                                  <p className="text-vortx-gray">
+                                    {ord.shippingAddress.city}, {ord.shippingAddress.state} —{' '}
+                                    {ord.shippingAddress.postalCode}
+                                  </p>
+                                </div>
+                                <div className="space-y-1">
+                                  <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                                    Courier Details
+                                  </span>
+                                  <p className="text-vortx-white font-medium">
+                                    {ord.courierName || 'Courier assignment pending'}
+                                  </p>
+                                  <p className="font-mono text-vortx-gray">
+                                    AWB: {ord.trackingNumber || 'Pending dispatch'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-4 gap-2 relative">
+                                <div className="absolute top-[15px] left-[12%] right-[12%] h-[1px] bg-vortx-white/15 z-0" />
+                                {[
+                                  { key: 'pending', label: 'Ordered', step: '1' },
+                                  { key: 'paid', label: 'Confirmed', step: '2' },
+                                  { key: 'shipped', label: 'Shipped', step: '3' },
+                                  { key: 'delivered', label: 'Delivered', step: '4' },
+                                ].map((milestone) => (
+                                  <div
+                                    key={milestone.key}
+                                    className="flex flex-col items-center text-center z-10 space-y-2"
+                                  >
+                                    <div
+                                      className={`w-8 h-8 border-2 flex items-center justify-center text-xs font-mono font-bold transition ${getStatusStepClass(
+                                        ord.status,
+                                        milestone.key
+                                      )}`}
+                                    >
+                                      {milestone.step}
+                                    </div>
+                                    <span className="font-mono text-3xs font-semibold uppercase tracking-wider text-vortx-white">
+                                      {milestone.label}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      )}
-
-                    </div>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
-
           </div>
-
         </div>
 
+        <section className="pt-8 border-t border-vortx-white/10 space-y-6">
+          <div className="flex items-center gap-2.5">
+            <Heart className="w-4 h-4 text-vortx-red fill-current" />
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-vortx-white">
+              Saved Wishlist
+            </h2>
+            <span className="font-mono text-xs text-vortx-gray">({wishlistProducts.length})</span>
+          </div>
+
+          {wishlistProducts.length === 0 ? (
+            <EmptyState
+              icon={<Heart className="w-8 h-8 stroke-[1.25]" />}
+              title="No Saved Items Yet"
+              description="Tap the heart icon on any VORTX piece to bookmark it for your next drop."
+              action={{ label: 'Browse Catalog', href: '/shop' }}
+            />
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+              {wishlistProducts.map((prod) => (
+                <ProductCard key={prod.id} product={prod} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* DOCK ALERTS ORDER SUCCESS */}
       <Modal open={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
-          <div className="relative w-full max-w-md bg-vortx-dark border border-vortx-white/20 p-8 text-center elevated">
-            <button 
-              onClick={() => setShowSuccessModal(false)}
-              className="absolute top-4 right-4 text-vortx-gray hover:text-vortx-white transition"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="w-12 h-12 rounded-full border border-vortx-white flex items-center justify-center text-vortx-white mx-auto mb-4">
-              <CheckCircle className="w-6 h-6" />
-            </div>
-            <span className="font-sans text-xs font-bold tracking-[0.25em] text-vortx-gray uppercase">ORDER INITIATED</span>
-            <h3 className="font-sans text-3xl font-extrabold tracking-wider text-vortx-white mt-3 mb-2">WELCOME TO THE CLAN</h3>
-            <p className="text-sm text-vortx-gray leading-relaxed mb-6">
-              Your transaction has been verified successfully. Your VORTX tracking receipt code is generated below. Transaction notifications dispatched via WhatsApp & Email.
+        <div className="w-full max-w-md bg-vortx-dark border border-vortx-white/15 p-8 text-center elevated space-y-5 relative">
+          <button
+            type="button"
+            onClick={() => setShowSuccessModal(false)}
+            aria-label="Close modal"
+            className="absolute top-4 right-4 text-vortx-gray hover:text-vortx-white transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div className="w-12 h-12 border border-vortx-success text-vortx-success flex items-center justify-center mx-auto">
+            <CheckCircle className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <p className="font-mono text-2xs uppercase tracking-[0.22em] text-vortx-gray">
+              Order Confirmed
             </p>
-            <div className="border border-dashed border-vortx-white/20 p-5 rounded bg-vortx-white/5 font-mono text-base font-bold text-vortx-white tracking-widest uppercase select-all">
-              ORDER REF: {successOrderNum}
+            <h3 className="font-display text-2xl sm:text-3xl font-black uppercase text-vortx-white">
+              Welcome To VORTX
+            </h3>
+            <p className="text-sm text-vortx-gray leading-relaxed">
+              Your order is confirmed. We&apos;ve sent confirmation details to your email and will notify you as soon as it ships.
+            </p>
+          </div>
+          <div className="border border-dashed border-vortx-white/25 p-4 bg-vortx-black font-mono text-sm font-bold text-vortx-white tracking-widest uppercase select-all">
+            REF: {successOrderNum}
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            fullWidth
+            onClick={() => setShowSuccessModal(false)}
+          >
+            View Order Status
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal open={Boolean(reviewProductId)} onClose={() => setReviewProductId('')}>
+        <form
+          onSubmit={handleReviewSubmission}
+          className="w-full max-w-md bg-vortx-dark border border-vortx-white/15 p-6 sm:p-8 elevated space-y-5"
+        >
+          <div className="flex justify-between items-start border-b border-vortx-white/10 pb-4">
+            <div className="min-w-0 pr-4">
+              <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                Athlete Feedback
+              </span>
+              <span className="font-display text-base font-extrabold uppercase text-vortx-white block truncate mt-0.5">
+                {reviewProductName}
+              </span>
             </div>
-            <button 
-              onClick={() => setShowSuccessModal(false)}
-              className="w-full mt-6 py-4 bg-vortx-white text-vortx-black font-sans text-xs sm:text-sm font-bold tracking-widest hover:bg-vortx-white/90 active:scale-95 transition"
+            <button
+              type="button"
+              onClick={() => setReviewProductId('')}
+              aria-label="Close review modal"
+              className="text-vortx-gray hover:text-vortx-white transition"
             >
-              GO TO ORDER TRACKING
+              <X className="w-4 h-4" />
             </button>
           </div>
-      </Modal>
 
-      {/* FEEDBACK SUBMIT MODAL */}
-      <Modal open={!!reviewProductId} onClose={() => setReviewProductId('')}>
-          <form onSubmit={handleReviewSubmission} className="relative w-full max-w-md bg-vortx-dark border border-vortx-white/20 p-6 elevated space-y-4">
-            <div className="flex justify-between items-center border-b border-vortx-white/10 pb-3">
-              <div className="flex flex-col">
-                <span className="font-sans text-2xs font-bold tracking-widest text-vortx-gray uppercase">WARRIORS REVIEW</span>
-                <span className="font-sans text-sm font-bold tracking-wider text-vortx-white uppercase truncate max-w-[280px]">
-                  {reviewProductName}
-                </span>
-              </div>
-              <button type="button" onClick={() => setReviewProductId('')} className="text-vortx-gray hover:text-vortx-white transition">
-                <X className="w-4 h-4" />
-              </button>
+          {reviewSubmitted ? (
+            <div className="py-10 flex flex-col items-center text-center space-y-2.5">
+              <Package className="w-8 h-8 text-vortx-success" />
+              <p className="font-display text-base font-bold uppercase text-vortx-white">
+                Review Submitted
+              </p>
+              <p className="text-xs text-vortx-gray">Thank you for sharing your feedback.</p>
             </div>
-
-            {reviewSubmitted ? (
-              <div className="h-40 flex flex-col items-center justify-center text-center space-y-2 text-xs">
-                <Package className="w-8 h-8 text-vortx-white" />
-                <p className="font-sans font-bold tracking-widest uppercase text-vortx-white">REVIEW COMPILED</p>
-                <p className="text-vortx-gray text-sm">Thank you for adding your feedback lead.</p>
-              </div>
-            ) : (
-              <>
-                {/* Rating selection */}
-                <div>
-                  <span id="review-rating-label" className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">RATING</span>
-                  <div role="radiogroup" aria-labelledby="review-rating-label" className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        role="radio"
-                        aria-checked={star === reviewRating}
-                        aria-label={`${star} star${star > 1 ? 's' : ''}`}
-                        onClick={() => setReviewRating(star)}
-                        className="text-vortx-gray hover:text-vortx-white transition"
-                      >
-                        <Star className={`w-5 h-5 ${star <= reviewRating ? 'fill-current text-vortx-white' : 'text-vortx-gray/40'}`} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Comment area */}
-                <div>
-                  <label htmlFor="review-comment" className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">COMMENT</label>
-                  <textarea
-                    id="review-comment"
-                    rows={4}
-                    value={reviewComment}
-                    onChange={(e) => {
-                      setReviewComment(e.target.value);
-                      if (reviewError) setReviewError('');
-                    }}
-                    placeholder="HOW DOES THE GEAR PERFORM? DESCRIBE FIT, FABRIC QUALITY, OR COMFORT."
-                    className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-sm text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
-                    required
-                  />
-                  {reviewError && (
-                    <p className="text-xs font-bold text-vortx-red bg-vortx-red/10 border border-vortx-red/20 p-2 mt-1">
-                      {reviewError}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3.5 bg-vortx-white text-vortx-black font-sans text-xs sm:text-sm font-bold tracking-widest hover:bg-vortx-white/95 transition uppercase flex items-center justify-center gap-1.5"
+          ) : (
+            <>
+              <div>
+                <span
+                  id="review-rating-label"
+                  className="block font-mono text-2xs uppercase tracking-widest text-vortx-gray mb-2"
                 >
-                  <span>SUBMIT FEEDBACK</span>
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-          </form>
-      </Modal>
+                  Rating
+                </span>
+                <div role="radiogroup" aria-labelledby="review-rating-label" className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      type="button"
+                      key={star}
+                      role="radio"
+                      aria-checked={star === reviewRating}
+                      aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                      onClick={() => setReviewRating(star)}
+                      className="p-1 text-vortx-gray hover:text-vortx-white transition"
+                    >
+                      <Star
+                        className={`w-5 h-5 ${
+                          star <= reviewRating
+                            ? 'fill-current text-vortx-white'
+                            : 'text-vortx-gray/35'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
 
+              <div>
+                <label
+                  htmlFor="review-comment"
+                  className="block font-mono text-2xs uppercase tracking-widest text-vortx-gray mb-2"
+                >
+                  Your Experience
+                </label>
+                <textarea
+                  id="review-comment"
+                  rows={4}
+                  value={reviewComment}
+                  onChange={(e) => {
+                    setReviewComment(e.target.value);
+                    if (reviewError) setReviewError('');
+                  }}
+                  placeholder="How does the fit, feel, and performance hold up during training?"
+                  className="w-full bg-vortx-black border border-vortx-white/20 p-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                  required
+                />
+                {reviewError && (
+                  <p className="text-xs text-vortx-red mt-2 font-medium">{reviewError}</p>
+                )}
+              </div>
+
+              <Button type="submit" variant="primary" size="lg" fullWidth>
+                <span>Submit Feedback</span>
+                <Send className="w-3.5 h-3.5" />
+              </Button>
+            </>
+          )}
+        </form>
+      </Modal>
     </div>
   );
 }
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={
-      <div className="py-12 bg-vortx-black min-h-screen text-vortx-white flex items-center justify-center">
-        <div className="text-center text-xs text-vortx-gray font-display tracking-widest uppercase">
-          LOADING PROFILE...
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] bg-vortx-black flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-vortx-white/20 border-t-vortx-white rounded-full animate-spin" />
         </div>
-      </div>
-    }>
+      }
+    >
       <ProfilePageContent />
     </Suspense>
   );

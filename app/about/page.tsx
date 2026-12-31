@@ -1,20 +1,42 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Send, Instagram, Smartphone, Mail, Clock, HelpCircle, ChevronDown, MapPin } from 'lucide-react';
+import Image from 'next/image';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Send,
+  Instagram,
+  Phone,
+  Mail,
+  Clock,
+  ChevronDown,
+  MapPin,
+  Check,
+  Ruler,
+} from 'lucide-react';
 import { BUSINESS } from '@/lib/business';
+import { getSizeChartForProduct } from '@/lib/sizeCharts';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { Button } from '@/components/ui/Button';
+import { FadeIn, VORTX_EASE } from '@/components/ui/Motion';
+
+const SIZE_GUIDE_TABS = [
+  { id: 'oversized-tee', label: 'Oversized Tee', query: 'oversized tee' },
+  { id: 'joggers', label: 'Relaxed Joggers', query: 'jogger' },
+  { id: 'cut-sleeve', label: 'Cut-Sleeve Tank', query: 'cut-sleeve tank' },
+  { id: 'shorts', label: '2-in-1 Shorts', query: '2-in-1 shorts' },
+];
 
 export default function AboutPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
-
-  // FAQ Accordion State
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-
   const [sending, setSending] = useState(false);
   const [contactError, setContactError] = useState('');
+
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeSizeChart, setActiveSizeChart] = useState(SIZE_GUIDE_TABS[0].id);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +55,7 @@ export default function AboutPage() {
       setName('');
       setEmail('');
       setMessage('');
-      setTimeout(() => setSubmitted(false), 5000);
+      setTimeout(() => setSubmitted(false), 6000);
     } catch (err) {
       setContactError(err instanceof Error ? err.message : 'Could not send your message.');
     } finally {
@@ -43,212 +65,386 @@ export default function AboutPage() {
 
   const faqs = [
     {
-      q: "How does the pre-order system work?",
-      a: "For limited drop activewear, VORTX allows you to book before stock arrives. Every pre-order has a scheduled ship date (e.g. the date shown on the product page). Payments are processed at the time of pre-order, booking your gear in our global production queue."
+      q: 'How does the pre-order system work?',
+      a: 'For limited-drop activewear, VORTX lets you reserve pieces ahead of general stock arrival. Each pre-order displays its estimated dispatch date on the product page, and your order is prioritized in the release queue.',
     },
     {
-      q: "What payment gateways are supported?",
-      a: "We process payments securely via Razorpay. Supported modes include all Indian Credit/Debit cards, UPI payments, Net Banking from major Indian banks, Mobile Wallets, and Cash on Delivery (COD)."
+      q: 'Which payment methods are supported?',
+      a: 'Online payments are processed securely through Razorpay — supporting Credit & Debit Cards, UPI (GPay, PhonePe, Paytm, BHIM), and Net Banking. Cash on Delivery (COD) is also available.',
     },
     {
-      q: "What is your return & refund policy?",
-      a: "We offer a 7-day hassle-free return and exchange policy on all standard in-stock items. Items must be unworn, unwashed, and in their original packaging. Pre-order collections are final sale but eligible for size exchanges."
+      q: 'What is your shipping & delivery timeline?',
+      a: `Orders are dispatched within ${BUSINESS.dispatchDays} and typically delivered within ${BUSINESS.deliveryDays} across India. Shipping is ₹${BUSINESS.shippingFee}, and free on orders above ₹${BUSINESS.freeShippingAbove.toLocaleString('en-IN')}.`,
     },
     {
-      q: "How do I track my order courier status?",
-      a: "Once shipped, we send tracking credentials via WhatsApp and Email. You can enter this code in your VORTX profile under the order tracking timeline to view real-time shipping updates."
-    }
+      q: 'What is your return & exchange policy?',
+      a: `We offer a ${BUSINESS.returnWindowDays}-day return window on standard in-stock items. Garments must be unused, unwashed, with tags and original packaging intact. Damaged or incorrect items are replaced at zero cost.`,
+    },
+    {
+      q: 'How do I track my order status?',
+      a: 'Once dispatched, you receive courier and tracking credentials by email. You can also view live order milestones anytime inside your VORTX Profile under Order History.',
+    },
   ];
+
+  const currentChartQuery =
+    SIZE_GUIDE_TABS.find((t) => t.id === activeSizeChart)?.query || 'oversized tee';
+  const currentChart = getSizeChartForProduct(currentChartQuery);
 
   return (
     <div className="bg-vortx-black min-h-screen text-vortx-white">
-
-      {/* 1. BRAND STORY BANNER */}
-      <section className="py-20 sm:py-28 border-b border-vortx-white/10 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('/images/site/about-banner.jpg')] bg-cover bg-center opacity-15 grayscale" />
-        <div className="absolute inset-0 bg-gradient-to-t from-vortx-black via-vortx-black/60 to-vortx-black/30" />
-        <div className="max-w-3xl mx-auto text-center relative z-10 px-4 space-y-5">
-          <span className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-gray uppercase">Our Story</span>
-          <h1 className="font-display text-4xl sm:text-6xl font-extrabold tracking-wide leading-tight text-vortx-white">
-            For Warriors,<br />Not Watchers.
-          </h1>
-          <p className="text-base sm:text-lg text-vortx-gray leading-relaxed max-w-2xl mx-auto">
-            VORTX was founded in 2026 with a single directive: build technical, high-performance athletic apparel that makes no concessions. We don't design for the watch list — we build for the ones who train.
-          </p>
+      {/* 1. SPLIT EDITORIAL BRAND HERO */}
+      <section className="border-b border-vortx-white/10 bg-vortx-black">
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:min-h-[540px]">
+          <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:px-14 py-14 sm:py-20 space-y-5">
+            <div className="inline-flex items-center gap-2.5">
+              <span className="w-2 h-2 bg-vortx-red" />
+              <span className="font-mono text-2xs uppercase tracking-[0.24em] text-vortx-gray">
+                About VORTX
+              </span>
+            </div>
+            <h1 className="font-display text-4xl sm:text-6xl font-black tracking-tight uppercase leading-[0.94] text-vortx-white">
+              For Warriors,
+              <br />
+              Not Watchers.
+            </h1>
+            <p className="text-sm sm:text-base lg:text-lg text-vortx-gray leading-relaxed max-w-xl">
+              VORTX was built with a single directive: design disciplined, performance-driven activewear for hybrid athletes who train across strength, running, and functional conditioning.
+            </p>
+          </div>
+          <div className="lg:col-span-6 relative aspect-[4/3] lg:aspect-auto bg-vortx-gray-dark overflow-hidden lg:border-l border-vortx-white/10">
+            <Image
+              src="/images/site/about-banner.jpg"
+              alt="VORTX athlete training"
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover object-center"
+            />
+          </div>
         </div>
       </section>
 
-      {/* 2. FAQ */}
-      <section id="faq" className="py-16 sm:py-24 border-b border-vortx-white/10">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12 space-y-2">
-            <span className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-gray uppercase">FAQ</span>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide">Common Questions</h2>
-          </div>
+      {/* 2. BRAND POSITIONING PILLARS */}
+      <section className="py-14 sm:py-24 border-b border-vortx-white/10 bg-vortx-dark/30">
+        <div className="vortx-container grid grid-cols-1 md:grid-cols-3 gap-8">
+          {[
+            {
+              index: '01',
+              title: 'Hybrid Utility',
+              body: 'Apparel engineered for athletes who refuse to choose between heavy barbell work and high-output miles.',
+            },
+            {
+              index: '02',
+              title: 'Structural Minimalism',
+              body: 'Clean architectural silhouettes, deliberate proportion, and restrained branding built to command both the floor and the street.',
+            },
+            {
+              index: '03',
+              title: 'Zero Concessions',
+              body: 'Every garment measurement, seam, and cut is evaluated around real range of motion rather than disposable gym trends.',
+            },
+          ].map((item, idx) => (
+            <FadeIn
+              key={item.index}
+              delay={idx * 0.08}
+              className="border-t border-vortx-white/15 pt-6 space-y-3"
+            >
+              <span className="font-mono text-2xs text-vortx-red font-semibold">{item.index}</span>
+              <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-vortx-white">
+                {item.title}
+              </h2>
+              <p className="text-sm text-vortx-gray leading-relaxed">{item.body}</p>
+            </FadeIn>
+          ))}
+        </div>
+      </section>
 
-          <div className="space-y-3">
-            {faqs.map((faq, idx) => (
-              <div
-                key={idx}
-                className="border border-vortx-white/10 bg-vortx-dark/30 overflow-hidden"
+      {/* 3. GARMENT SIZE GUIDE */}
+      <section id="size-guide" className="py-14 sm:py-24 border-b border-vortx-white/10 scroll-mt-24">
+        <div className="vortx-container max-w-4xl space-y-8">
+          <SectionHeader
+            eyebrow="Garment Measurements"
+            title="Size Guide"
+            subtitle="All measurements are in inches, taken directly from VORTX garment spec sheets."
+          />
+
+          <div className="flex flex-wrap gap-2">
+            {SIZE_GUIDE_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSizeChart(tab.id)}
+                className={`px-3.5 sm:px-4 py-2.5 border font-mono text-2xs font-semibold uppercase tracking-widest transition ${
+                  activeSizeChart === tab.id
+                    ? 'border-vortx-white bg-vortx-white text-vortx-black'
+                    : 'border-vortx-white/15 text-vortx-gray hover:text-vortx-white hover:border-vortx-white/40'
+                }`}
               >
-                <button
-                  onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                  className="w-full p-5 flex items-center justify-between text-left font-sans text-sm font-semibold text-vortx-white hover:bg-vortx-white/5 transition"
-                >
-                  <span className="flex items-center gap-3">
-                    <HelpCircle className="w-4 h-4 text-vortx-gray flex-shrink-0" />
-                    {faq.q}
-                  </span>
-                  <ChevronDown className={`w-4 h-4 text-vortx-gray flex-shrink-0 transition-transform duration-300 ${openFaq === idx ? 'rotate-180' : ''}`} />
-                </button>
-                {openFaq === idx && (
-                  <div className="p-5 border-t border-vortx-white/10 text-sm text-vortx-gray leading-relaxed bg-vortx-black/20">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
+                {tab.label}
+              </button>
             ))}
           </div>
+
+          <div className="border border-vortx-white/12 bg-vortx-dark/45 p-5 sm:p-8 space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-vortx-white/10 pb-4">
+              <div>
+                <h3 className="font-display text-lg font-extrabold uppercase text-vortx-white">
+                  {currentChart.title}
+                </h3>
+                <p className="font-mono text-xs text-vortx-gray mt-0.5">{currentChart.subtitle}</p>
+              </div>
+              <Ruler className="w-5 h-5 text-vortx-gray flex-shrink-0" />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-center text-xs sm:text-sm font-mono">
+                <thead>
+                  <tr className="border-b border-vortx-white/15 text-vortx-gray uppercase">
+                    {currentChart.columns.map((col, idx) => (
+                      <th
+                        key={col}
+                        className={`py-3 px-2.5 sm:px-3 font-semibold ${
+                          idx === 0 ? 'text-left' : ''
+                        }`}
+                      >
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-vortx-white/8">
+                  {currentChart.rows.map((row, rIdx) => (
+                    <tr
+                      key={String(row[0])}
+                      className={rIdx % 2 === 1 ? 'bg-vortx-white/[0.03]' : ''}
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className={`py-3 px-2.5 sm:px-3 ${
+                            cIdx === 0
+                              ? 'text-left font-bold text-vortx-white'
+                              : 'text-vortx-white/85'
+                          }`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-xs text-vortx-gray leading-relaxed border-t border-vortx-white/10 pt-4">
+              {currentChart.note}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* 3. CONTACT */}
-      <section id="contact" className="py-16 sm:py-24 bg-vortx-gray-dark/10">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+      {/* 4. FAQ ACCORDION */}
+      <section id="faq" className="py-14 sm:py-24 border-b border-vortx-white/10 scroll-mt-24">
+        <div className="vortx-container max-w-4xl space-y-10">
+          <SectionHeader eyebrow="Support" title="Frequently Asked Questions" />
+
+          <div className="divide-y divide-vortx-white/10 border-y border-vortx-white/10">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={faq.q}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full py-5 sm:py-6 flex items-center justify-between gap-4 text-left font-sans text-sm sm:text-base font-semibold text-vortx-white hover:text-vortx-white/85 transition"
+                  >
+                    <span>{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-vortx-gray flex-shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-vortx-white' : ''
+                      }`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: VORTX_EASE }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-6 text-sm text-vortx-gray leading-relaxed max-w-3xl">
+                          {faq.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. CONTACT & BUSINESS SUPPORT */}
+      <section id="contact" className="py-14 sm:py-24 bg-vortx-dark/35 scroll-mt-24">
+        <div className="vortx-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+            <div className="lg:col-span-5 space-y-8">
+              <SectionHeader
+                eyebrow="Connect"
+                title="Get In Touch"
+                subtitle="Questions about sizing, orders, returns, or wholesale partnerships? Reach our support desk directly."
+              />
 
-            {/* Contact Details info panel (5/12) */}
-            <div className="lg:col-span-5 space-y-10">
-              <div>
-                <span className="font-mono text-2xs font-semibold tracking-[0.15em] text-vortx-gray uppercase">Connect</span>
-                <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-wide mt-2">Get in Touch</h2>
-                <p className="text-base text-vortx-gray mt-4 leading-relaxed max-w-lg">
-                  Questions about fit, pre-order timelines, or a wholesale enquiry? Our team responds Monday through Saturday.
-                </p>
-              </div>
-
-              <div className="space-y-6 text-base text-vortx-gray">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 border border-vortx-white/10 flex items-center justify-center text-vortx-white flex-shrink-0">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Email support</span>
-                    <a href={`mailto:${BUSINESS.supportEmail}`} className="font-mono text-sm hover:text-vortx-white transition">{BUSINESS.supportEmail}</a>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 border border-vortx-white/10 flex items-center justify-center text-vortx-white flex-shrink-0">
-                    <Smartphone className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Phone / WhatsApp</span>
-                    <span className="font-mono text-sm">{BUSINESS.supportPhone}</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 border border-vortx-white/10 flex items-center justify-center text-vortx-white flex-shrink-0">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Address</span>
-                    <span className="font-mono text-sm leading-relaxed block">{BUSINESS.address}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 border border-vortx-white/10 flex items-center justify-center text-vortx-white flex-shrink-0">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Business hours</span>
-                    <span className="font-mono text-sm">Mon–Sat, 09:00–18:00 IST</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 border border-vortx-white/10 flex items-center justify-center text-vortx-white flex-shrink-0">
-                    <Instagram className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Instagram</span>
-                    <span className="font-mono text-sm">@vortx.fit</span>
-                  </div>
-                </div>
+              <div className="space-y-5">
+                {[
+                  {
+                    icon: Mail,
+                    label: 'Email Support',
+                    value: BUSINESS.supportEmail,
+                    href: `mailto:${BUSINESS.supportEmail}`,
+                  },
+                  {
+                    icon: Phone,
+                    label: 'Phone / WhatsApp',
+                    value: BUSINESS.supportPhone,
+                    href: 'tel:+917498911906',
+                  },
+                  {
+                    icon: MapPin,
+                    label: 'Registered Address',
+                    value: BUSINESS.address,
+                  },
+                  {
+                    icon: Clock,
+                    label: 'Support Hours',
+                    value: BUSINESS.supportHours,
+                  },
+                  {
+                    icon: Instagram,
+                    label: 'Instagram',
+                    value: '@vortx.fit',
+                    href: 'https://instagram.com',
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.label} className="flex items-start gap-4">
+                      <div className="w-10 h-10 border border-vortx-white/15 bg-vortx-black flex items-center justify-center text-vortx-white flex-shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="space-y-0.5 min-w-0">
+                        <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray block">
+                          {item.label}
+                        </span>
+                        {item.href ? (
+                          <a
+                            href={item.href}
+                            className="font-mono text-xs sm:text-sm text-vortx-white hover:underline underline-offset-4 break-all"
+                          >
+                            {item.value}
+                          </a>
+                        ) : (
+                          <p className="font-mono text-xs sm:text-sm text-vortx-white leading-relaxed">
+                            {item.value}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Interactive Query Form (7/12) */}
             <div className="lg:col-span-7">
-              <div className="p-6 sm:p-8 border border-vortx-white/10 bg-vortx-dark/30">
-
+              <div className="p-6 sm:p-8 lg:p-10 border border-vortx-white/12 bg-vortx-black">
                 {submitted ? (
-                  <div className="h-64 flex flex-col items-center justify-center text-center space-y-3">
-                    <div className="w-10 h-10 rounded-full border border-vortx-white flex items-center justify-center text-vortx-white">
-                      ✓
+                  <div className="min-h-[320px] flex flex-col items-center justify-center text-center space-y-3">
+                    <div className="w-12 h-12 border border-vortx-success text-vortx-success flex items-center justify-center">
+                      <Check className="w-5 h-5" />
                     </div>
-                    <p className="font-display font-bold tracking-wide text-vortx-white mt-2">Message sent</p>
-                    <p className="text-xs text-vortx-gray max-w-xs">We'll follow up by email within 24 hours.</p>
+                    <h3 className="font-display text-xl font-extrabold uppercase text-vortx-white">
+                      Message Received
+                    </h3>
+                    <p className="text-sm text-vortx-gray max-w-sm">
+                      Thank you for reaching out. Our team will respond via email within 24 business hours.
+                    </p>
                   </div>
                 ) : (
-                  <form onSubmit={handleContactSubmit} className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <form onSubmit={handleContactSubmit} className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div>
-                        <label className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase mb-3">Your name</label>
+                        <label
+                          htmlFor="contact-name"
+                          className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-2"
+                        >
+                          Your Name
+                        </label>
                         <input
+                          id="contact-name"
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Full name"
-                          className="w-full bg-vortx-black border border-vortx-white/20 px-5 py-4 text-base text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/50"
+                          className="w-full h-12 bg-vortx-dark border border-vortx-white/20 px-4 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/50"
                           required
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase mb-3">Your email</label>
+                        <label
+                          htmlFor="contact-email"
+                          className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-2"
+                        >
+                          Email Address
+                        </label>
                         <input
+                          id="contact-email"
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@email.com"
-                          className="w-full bg-vortx-black border border-vortx-white/20 px-5 py-4 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/50"
+                          placeholder="you@example.com"
+                          className="w-full h-12 bg-vortx-dark border border-vortx-white/20 px-4 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/50"
                           required
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-sans font-bold tracking-wider text-vortx-gray uppercase mb-3">Message</label>
+                      <label
+                        htmlFor="contact-message"
+                        className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-2"
+                      >
+                        Message
+                      </label>
                       <textarea
-                        rows={6}
+                        id="contact-message"
+                        rows={5}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
-                        placeholder="How can we help?"
-                        className="w-full bg-vortx-black border border-vortx-white/20 px-5 py-4 text-base text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/50"
+                        placeholder="Order number, sizing question, or business enquiry..."
+                        className="w-full bg-vortx-dark border border-vortx-white/20 p-4 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/50"
                         required
                       />
                     </div>
 
                     {contactError && (
-                      <p className="text-sm font-bold text-vortx-red">{contactError}</p>
+                      <p className="text-xs font-medium text-vortx-red">{contactError}</p>
                     )}
-                    <button
-                      type="submit"
-                      disabled={sending}
-                      className="w-full py-4 bg-vortx-white text-vortx-black font-sans text-sm font-bold tracking-widest hover:bg-vortx-white/90 transition uppercase flex items-center justify-center gap-2 disabled:opacity-60"
-                    >
+
+                    <Button type="submit" variant="primary" size="lg" fullWidth loading={sending}>
                       <span>{sending ? 'Sending…' : 'Send Message'}</span>
                       <Send className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   </form>
                 )}
-
               </div>
             </div>
-
           </div>
         </div>
       </section>
-
     </div>
   );
 }

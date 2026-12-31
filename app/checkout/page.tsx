@@ -1,38 +1,59 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useStore, Address } from '@/components/StoreContext';
-import { ShieldCheck, Plus, CreditCard, Landmark, Truck, Wallet, Check, AlertTriangle, X } from 'lucide-react';
+import {
+  ShieldCheck,
+  Plus,
+  CreditCard,
+  Landmark,
+  Truck,
+  Wallet,
+  Check,
+  X,
+  Lock,
+  Tag,
+  ArrowLeft,
+} from 'lucide-react';
+import { useStore } from '@/components/StoreContext';
 import { formatPrice } from '@/products';
+import { BUSINESS } from '@/lib/business';
 import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { 
-    user, 
-    cart, 
-    addresses, 
-    addAddress, 
-    placeOrder, 
-    couponCode, 
+  const {
+    user,
+    cart,
+    addresses,
+    addAddress,
+    placeOrder,
+    couponCode,
     discountPercent,
-    completeOnlineOrder
+    applyCoupon,
+    removeCoupon,
+    completeOnlineOrder,
   } = useStore();
 
   const [selectedAddressId, setSelectedAddressId] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod' | 'upi' | 'card' | 'netbanking'>('card');
-  
-  // Modals and simulators
+  const [paymentMethod, setPaymentMethod] = useState<
+    'razorpay' | 'cod' | 'upi' | 'card' | 'netbanking'
+  >('card');
+
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [razorpayLoading, setRazorpayLoading] = useState(false);
 
-  // Inline error state validation
+  const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+
   const [addressError, setAddressError] = useState('');
   const [checkoutError, setCheckoutError] = useState('');
 
-  // Form inputs for new address
   const [type, setType] = useState<'shipping' | 'billing'>('shipping');
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
@@ -41,19 +62,6 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState('');
   const [phone, setPhone] = useState('');
 
-  // Clear errors when context changes
-  useEffect(() => {
-    if (!showAddressModal) {
-      setAddressError('');
-    }
-  }, [showAddressModal]);
-
-  useEffect(() => {
-    if (selectedAddressId) {
-      setCheckoutError('');
-    }
-  }, [selectedAddressId]);
-
   useEffect(() => {
     if (!user) {
       router.push('/auth?redirect=checkout');
@@ -61,20 +69,34 @@ export default function CheckoutPage() {
     }
     if (cart.length === 0) {
       router.push('/shop');
-      return;
     }
-    // Set default address
-    if (addresses.length > 0) {
-      setSelectedAddressId(addresses[0].id);
-    }
-  }, [user, cart, addresses, router]);
+  }, [user, cart, router]);
+
+  const effectiveAddressId = selectedAddressId || addresses[0]?.id || '';
 
   if (!user || cart.length === 0) return null;
 
-  const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discount = Math.round(subtotal * (discountPercent / 100));
-  const shipping = (subtotal - discount) > 3000 ? 0 : 250;
+  const shipping = subtotal - discount > BUSINESS.freeShippingAbove ? 0 : BUSINESS.shippingFee;
   const total = subtotal - discount + shipping;
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim() || applyingCoupon) return;
+    setCouponError('');
+    setApplyingCoupon(true);
+    try {
+      const ok = await applyCoupon(couponInput.trim());
+      if (!ok) {
+        setCouponError('Invalid or expired promo code.');
+      } else {
+        setCouponInput('');
+      }
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const handleAddNewAddress = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,30 +104,25 @@ export default function CheckoutPage() {
       setAddressError('Please fill out all required fields.');
       return;
     }
-
     if (addressLine1.trim().length < 5) {
       setAddressError('Address Line 1 must be at least 5 characters.');
       return;
     }
-
     if (city.trim().length < 2) {
       setAddressError('City name must be at least 2 characters.');
       return;
     }
-
     if (state.trim().length < 2) {
       setAddressError('State name must be at least 2 characters.');
       return;
     }
 
-    // Pincode digit validation
     const cleanPincode = postalCode.replace(/\D/g, '');
     if (cleanPincode.length !== 6) {
       setAddressError('Please enter a valid 6-digit pincode.');
       return;
     }
 
-    // Phone number digit validation check
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length !== 10) {
       setAddressError('Please enter a valid 10-digit phone number.');
@@ -120,10 +137,9 @@ export default function CheckoutPage() {
       state,
       postalCode: cleanPincode,
       country: 'India',
-      phone: cleanPhone
+      phone: cleanPhone,
     });
 
-    // Reset fields
     setAddressLine1('');
     setAddressLine2('');
     setCity('');
@@ -136,7 +152,7 @@ export default function CheckoutPage() {
 
   const loadRazorpayScript = (): Promise<boolean> => {
     return new Promise((resolve) => {
-      if (typeof window !== 'undefined' && (window as any).Razorpay) {
+      if (typeof window !== 'undefined' && (window as unknown as { Razorpay?: unknown }).Razorpay) {
         resolve(true);
         return;
       }
@@ -149,11 +165,10 @@ export default function CheckoutPage() {
   };
 
   const handleOrderSubmission = async () => {
-    // Guard against double-clicks creating two orders.
     if (razorpayLoading) return;
 
-    if (!selectedAddressId) {
-      setCheckoutError('Please select or add a shipping address.');
+    if (!effectiveAddressId) {
+      setCheckoutError('Please select or add a delivery address.');
       return;
     }
 
@@ -162,10 +177,10 @@ export default function CheckoutPage() {
 
     if (paymentMethod === 'cod') {
       try {
-        const orderNum = await placeOrder('cod', selectedAddressId);
+        const orderNum = await placeOrder('cod', effectiveAddressId);
         router.push(`/profile?success=true&order=${orderNum}`);
-      } catch (err: any) {
-        setCheckoutError(err.message || 'Error processing order.');
+      } catch (err: unknown) {
+        setCheckoutError(err instanceof Error ? err.message : 'Error processing order.');
         setRazorpayLoading(false);
       }
       return;
@@ -189,17 +204,19 @@ export default function CheckoutPage() {
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) throw new Error('Your session has expired. Please log in again.');
-      const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` };
+      const authHeaders = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      };
 
-      // 1. The server creates the order + Razorpay order. The amount is never sent from here.
       const res = await fetch('/api/razorpay/create-order', {
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({
-          addressId: selectedAddressId,
+          addressId: effectiveAddressId,
           couponCode: couponCode || undefined,
           paymentMethod,
-          items: cart.map(c => ({ productVariantId: c.variantId, quantity: c.quantity })),
+          items: cart.map((c) => ({ productVariantId: c.variantId, quantity: c.quantity })),
         }),
       });
       const orderData = await res.json();
@@ -208,8 +225,15 @@ export default function CheckoutPage() {
       }
       createdOrderId = orderData.orderId;
 
-      // 2. Open Razorpay Checkout.
-      const rzp = new (window as any).Razorpay({
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay: new (opts: Record<string, unknown>) => {
+            on: (e: string, cb: (r: { error?: { description?: string } }) => void) => void;
+            open: () => void;
+          };
+        }
+      ).Razorpay;
+      const rzp = new RazorpayCtor({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
@@ -219,13 +243,16 @@ export default function CheckoutPage() {
         prefill: {
           name: user?.fullName || '',
           email: user?.email || '',
-          contact: addresses.find(a => a.id === selectedAddressId)?.phone || user?.phone || '',
+          contact: addresses.find((a) => a.id === effectiveAddressId)?.phone || user?.phone || '',
         },
-        theme: { color: '#000000' },
-        handler: async (response: any) => {
+        theme: { color: '#09090B' },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
           paymentSettled = true;
           try {
-            // 3. Server verifies the signature, confirms with Razorpay and marks the order paid.
             const { data: fresh } = await supabase.auth.getSession();
             const verifyRes = await fetch('/api/razorpay/verify-payment', {
               method: 'POST',
@@ -245,10 +272,11 @@ export default function CheckoutPage() {
             }
             await completeOnlineOrder();
             router.push(`/profile?success=true&order=${orderData.orderNumber}`);
-          } catch (err: any) {
-            // Money may have been taken: do NOT cancel. The webhook will still confirm the order.
+          } catch (err: unknown) {
             setCheckoutError(
-              `${err.message || 'We could not confirm your payment.'} If you were charged, your order ${orderData.orderNumber} will be confirmed automatically — do not pay again.`
+              `${err instanceof Error ? err.message : 'We could not confirm your payment.'
+              } If you were charged, your order ${orderData.orderNumber
+              } will be confirmed automatically — do not pay again.`
             );
             setRazorpayLoading(false);
           }
@@ -256,327 +284,517 @@ export default function CheckoutPage() {
         modal: {
           ondismiss: async () => {
             if (paymentSettled) return;
-            // Popup closed without paying: release the reserved stock.
             await supabase.rpc('cancel_my_pending_order', { p_order_id: createdOrderId });
             setCheckoutError('Payment was cancelled. You have not been charged.');
             setRazorpayLoading(false);
           },
         },
       });
-      rzp.on('payment.failed', (resp: any) => {
+      rzp.on('payment.failed', (resp) => {
         setCheckoutError(resp?.error?.description || 'Payment failed. You can try again.');
       });
       rzp.open();
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (createdOrderId && !paymentSettled) {
         await supabase.rpc('cancel_my_pending_order', { p_order_id: createdOrderId });
       }
-      setCheckoutError(err.message || 'Error processing payment request.');
+      setCheckoutError(err instanceof Error ? err.message : 'Error processing payment request.');
       setRazorpayLoading(false);
     }
   };
 
   return (
-    <div className="py-12 bg-vortx-black min-h-screen text-vortx-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-wide mb-10 text-vortx-white">CHECKOUT</h1>
+    <div className="bg-vortx-black min-h-screen text-vortx-white pb-20">
+      <section className="border-b border-vortx-white/10 bg-vortx-dark/40 py-8 sm:py-12">
+        <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-widest text-vortx-gray hover:text-vortx-white transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Continue Shopping
+            </Link>
+            <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight uppercase text-vortx-white">
+              Secure Checkout
+            </h1>
+          </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          
-          {/* Left Columns - Delivery & Payment settings */}
-          <div className="lg:col-span-8 space-y-8">
-            
-            {/* 1. SHIPPING ADDRESS */}
-            <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="font-sans text-sm font-bold tracking-wider text-vortx-white uppercase">1. DELIVERY DETAILS</h3>
-                <button
+          <div className="flex items-center gap-3 font-mono text-2xs uppercase tracking-widest text-vortx-gray">
+            <span>01 Bag</span>
+            <span className="text-vortx-white/25">/</span>
+            <span className="text-vortx-white font-semibold">02 Checkout</span>
+            <span className="text-vortx-white/25">/</span>
+            <span>03 Confirmed</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="vortx-container pt-8 sm:pt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-start">
+          <div className="lg:col-span-7 space-y-8">
+            <section className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/45 space-y-6">
+              <div className="flex items-center justify-between gap-4 border-b border-vortx-white/10 pb-4">
+                <div>
+                  <span className="font-mono text-3xs uppercase tracking-[0.2em] text-vortx-gray">
+                    Step 01
+                  </span>
+                  <h2 className="font-display text-lg font-extrabold tracking-wide uppercase text-vortx-white">
+                    Delivery Address
+                  </h2>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setShowAddressModal(true)}
-                  className="flex items-center gap-1 text-xs font-sans font-bold tracking-wider text-vortx-white border border-vortx-white/20 hover:bg-vortx-white hover:text-vortx-black px-3.5 py-2 transition"
                 >
-                  <Plus className="w-3.5 h-3.5" /> ADD NEW
-                </button>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add New</span>
+                </Button>
               </div>
 
               {addresses.length === 0 ? (
-                <div className="text-center py-8 border border-dashed border-vortx-white/10 rounded">
-                  <p className="text-xs text-vortx-gray mb-3">No delivery address saved yet.</p>
-                  <button
+                <div className="text-center py-10 border border-dashed border-vortx-white/15 space-y-4">
+                  <p className="text-sm text-vortx-gray">No delivery address saved yet.</p>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => setShowAddressModal(true)}
-                    className="px-5 py-2.5 bg-vortx-white text-vortx-black font-sans text-xs font-bold tracking-wider hover:bg-vortx-white/90 transition"
                   >
-                    ADD ADDRESS
-                  </button>
+                    Add Delivery Address
+                  </Button>
                 </div>
               ) : (
-                <div role="radiogroup" aria-label="Saved delivery addresses" className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {addresses.map((addr) => (
-                    <button
-                      type="button"
-                      key={addr.id}
-                      role="radio"
-                      aria-checked={selectedAddressId === addr.id}
-                      onClick={() => setSelectedAddressId(addr.id)}
-                      className={`w-full text-left p-4 border transition ${
-                        selectedAddressId === addr.id
-                          ? 'border-vortx-white bg-vortx-white/5'
-                          : 'border-vortx-white/10 bg-vortx-black/35 hover:border-vortx-white/35'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-sans text-2xs font-bold tracking-widest text-vortx-white bg-vortx-white/10 px-2 py-0.5 uppercase">
-                          {addr.type}
-                        </span>
-                        {selectedAddressId === addr.id && <Check className="w-4 h-4 text-vortx-white" />}
-                      </div>
-                      <p className="text-xs font-medium text-vortx-white">{addr.addressLine1}</p>
-                      {addr.addressLine2 && <p className="text-xs text-vortx-gray mt-0.5">{addr.addressLine2}</p>}
-                      <p className="text-xs text-vortx-gray mt-1">{addr.city}, {addr.state} - {addr.postalCode}</p>
-                      <p className="text-xs text-vortx-gray font-mono font-medium mt-2">PHONE: {addr.phone}</p>
-                    </button>
-                  ))}
+                <div
+                  role="radiogroup"
+                  aria-label="Saved delivery addresses"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                >
+                  {addresses.map((addr) => {
+                    const selected = effectiveAddressId === addr.id;
+                    return (
+                      <button
+                        type="button"
+                        key={addr.id}
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setSelectedAddressId(addr.id);
+                          setCheckoutError('');
+                        }}
+                        className={`w-full text-left p-4 border transition-all ${selected
+                          ? 'border-vortx-white bg-vortx-white/[0.06]'
+                          : 'border-vortx-white/12 bg-vortx-black/50 hover:border-vortx-white/35'
+                          }`}
+                      >
+                        <div className="flex items-center justify-between mb-2.5">
+                          <span className="font-mono text-3xs font-semibold uppercase tracking-widest px-2 py-0.5 bg-vortx-white/10 text-vortx-white">
+                            {addr.type}
+                          </span>
+                          {selected && (
+                            <span className="w-5 h-5 bg-vortx-white text-vortx-black flex items-center justify-center">
+                              <Check className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-medium text-vortx-white">{addr.addressLine1}</p>
+                        {addr.addressLine2 && (
+                          <p className="text-xs text-vortx-gray mt-0.5">{addr.addressLine2}</p>
+                        )}
+                        <p className="text-xs text-vortx-gray mt-1">
+                          {addr.city}, {addr.state} — {addr.postalCode}
+                        </p>
+                        <p className="font-mono text-2xs text-vortx-gray mt-2.5">
+                          +91 {addr.phone}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* 2. PAYMENT GATEWAYS */}
-            <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 space-y-6">
-              <h3 className="font-sans text-sm font-bold tracking-wider text-vortx-white uppercase">2. PAYMENT METHOD</h3>
-
-              {/* Primary path — Card and UPI cover the large majority of orders,
-                  so they lead at full visual weight. */}
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  onClick={() => setPaymentMethod('card')}
-                  className={`p-4 border flex flex-col items-center justify-center gap-2 font-sans text-xs font-bold tracking-wider transition ${
-                    paymentMethod === 'card' ? 'border-vortx-white bg-vortx-white/5' : 'border-vortx-white/10 hover:border-vortx-white/30'
-                  }`}
-                >
-                  <CreditCard className="w-5 h-5 text-vortx-white" />
-                  <span>CREDIT/DEBIT CARD</span>
-                </button>
-
-                <button
-                  onClick={() => setPaymentMethod('upi')}
-                  className={`p-4 border flex flex-col items-center justify-center gap-2 font-sans text-xs font-bold tracking-wider transition ${
-                    paymentMethod === 'upi' ? 'border-vortx-white bg-vortx-white/5' : 'border-vortx-white/10 hover:border-vortx-white/30'
-                  }`}
-                >
-                  <Wallet className="w-5 h-5 text-vortx-white" />
-                  <span>UPI</span>
-                </button>
+            <section className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/45 space-y-6">
+              <div className="border-b border-vortx-white/10 pb-4">
+                <span className="font-mono text-3xs uppercase tracking-[0.2em] text-vortx-gray">
+                  Step 02
+                </span>
+                <h2 className="font-display text-lg font-extrabold tracking-wide uppercase text-vortx-white">
+                  Payment Method
+                </h2>
               </div>
 
-              {/* Secondary path — recedes visually; still one tap away */}
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => setPaymentMethod('netbanking')}
-                  className={`px-3 py-2.5 border flex items-center justify-center gap-2 font-sans text-2xs font-semibold tracking-wide transition ${
-                    paymentMethod === 'netbanking' ? 'border-vortx-white text-vortx-white' : 'border-vortx-white/10 text-vortx-gray hover:border-vortx-white/30 hover:text-vortx-white'
-                  }`}
-                >
-                  <Landmark className="w-3.5 h-3.5" />
-                  <span>NET BANKING</span>
-                </button>
-
-                <button
-                  onClick={() => setPaymentMethod('cod')}
-                  className={`px-3 py-2.5 border flex items-center justify-center gap-2 font-sans text-2xs font-semibold tracking-wide transition ${
-                    paymentMethod === 'cod' ? 'border-vortx-white text-vortx-white' : 'border-vortx-white/10 text-vortx-gray hover:border-vortx-white/30 hover:text-vortx-white'
-                  }`}
-                >
-                  <Truck className="w-3.5 h-3.5" />
-                  <span>CASH ON DELIVERY</span>
-                </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {[
+                  {
+                    id: 'card' as const,
+                    label: 'Credit / Debit Card',
+                    sub: 'Visa, Mastercard, RuPay',
+                    icon: CreditCard,
+                  },
+                  {
+                    id: 'upi' as const,
+                    label: 'UPI Instant Pay',
+                    sub: 'GPay, PhonePe, Paytm, BHIM',
+                    icon: Wallet,
+                  },
+                  {
+                    id: 'netbanking' as const,
+                    label: 'Net Banking',
+                    sub: 'All major Indian banks',
+                    icon: Landmark,
+                  },
+                  {
+                    id: 'cod' as const,
+                    label: 'Cash on Delivery',
+                    sub: 'Pay in cash upon delivery',
+                    icon: Truck,
+                  },
+                ].map((method) => {
+                  const Icon = method.icon;
+                  const active = paymentMethod === method.id;
+                  return (
+                    <button
+                      key={method.id}
+                      type="button"
+                      onClick={() => setPaymentMethod(method.id)}
+                      className={`p-4 border text-left flex items-start gap-3.5 transition ${active
+                        ? 'border-vortx-white bg-vortx-white/[0.06]'
+                        : 'border-vortx-white/12 bg-vortx-black/50 hover:border-vortx-white/35'
+                        }`}
+                    >
+                      <Icon
+                        className={`w-5 h-5 mt-0.5 flex-shrink-0 ${active ? 'text-vortx-white' : 'text-vortx-gray'
+                          }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="font-sans text-xs sm:text-sm font-semibold uppercase tracking-wide text-vortx-white">
+                          {method.label}
+                        </p>
+                        <p className="text-xs text-vortx-gray mt-0.5">{method.sub}</p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               {paymentMethod !== 'cod' && (
-                <div className="flex items-center gap-2 text-xs text-vortx-gray font-medium p-3 bg-vortx-white/5 border border-vortx-white/5">
-                  <ShieldCheck className="w-4 h-4 text-vortx-white" />
-                  <span>Payments are processed securely via Razorpay payment gateway interfaces.</span>
+                <div className="flex items-center gap-2.5 text-xs text-vortx-gray p-3.5 bg-vortx-black/60 border border-vortx-white/10">
+                  <ShieldCheck className="w-4 h-4 text-vortx-success flex-shrink-0" />
+                  <span>
+                    Encrypted end-to-end via Razorpay. Your card or UPI details are never stored on VORTX servers.
+                  </span>
                 </div>
               )}
-            </div>
-
+            </section>
           </div>
 
-          {/* Right Columns - Order list summaries */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 space-y-4">
-              <h3 className="font-sans text-base font-bold tracking-wider text-vortx-white uppercase border-b border-vortx-white/10 pb-4 mb-2">ORDER SUMMARY</h3>
-              
-              {/* Product brief lists */}
-              <div className="max-h-60 overflow-y-auto space-y-3.5 pr-2">
+          <aside className="lg:col-span-5 lg:sticky lg:top-24">
+            <div className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/60 space-y-6">
+              <div className="flex items-center justify-between border-b border-vortx-white/10 pb-4">
+                <h2 className="font-display text-lg font-extrabold tracking-wide uppercase text-vortx-white">
+                  Order Summary
+                </h2>
+                <span className="font-mono text-xs text-vortx-gray">
+                  {cart.reduce((s, i) => s + i.quantity, 0)} items
+                </span>
+              </div>
+
+              <div className="max-h-72 overflow-y-auto space-y-3.5 pr-1">
                 {cart.map((item) => (
-                  <div key={item.variantId} className="flex gap-3 justify-between items-start text-sm font-medium">
-                    <div className="min-w-0">
-                      <p className="text-vortx-white truncate uppercase font-sans text-sm font-bold tracking-wide">{item.name}</p>
-                      <p className="text-sm text-vortx-gray mt-0.5 font-mono">SIZE: {item.size} x {item.quantity}</p>
+                  <div key={item.variantId} className="flex gap-3.5 items-center">
+                    <div className="relative w-14 h-18 bg-vortx-gray-dark border border-vortx-white/10 flex-shrink-0 overflow-hidden">
+                      {item.image && (
+                        <Image
+                          src={item.image}
+                          alt={item.name}
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                        />
+                      )}
                     </div>
-                    <span className="font-mono text-sm text-vortx-white font-bold whitespace-nowrap">{formatPrice(item.price * item.quantity)}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-sans text-xs sm:text-sm font-semibold text-vortx-white uppercase truncate">
+                        {item.name}
+                      </p>
+                      <p className="font-mono text-2xs text-vortx-gray mt-0.5 uppercase">
+                        {item.color} · {item.size} × {item.quantity}
+                      </p>
+                    </div>
+                    <span className="font-mono text-sm font-semibold text-vortx-white whitespace-nowrap">
+                      {formatPrice(item.price * item.quantity)}
+                    </span>
                   </div>
                 ))}
               </div>
 
-              {/* pricing calculations */}
-              <div className="border-t border-vortx-white/10 pt-4 space-y-2.5 text-base text-vortx-gray font-medium">
+              <div className="border-t border-vortx-white/10 pt-4">
+                {couponCode ? (
+                  <div className="flex items-center justify-between text-xs border border-vortx-success/30 bg-vortx-success/10 px-3 py-2.5">
+                    <span className="font-mono text-vortx-white font-semibold flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-vortx-success" />
+                      {couponCode} (-{discountPercent}%)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="font-mono text-2xs uppercase text-vortx-gray hover:text-vortx-white underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleApplyCoupon} className="space-y-1.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value);
+                          setCouponError('');
+                        }}
+                        placeholder="PROMO CODE (WELCOME10)"
+                        aria-label="Promo code"
+                        className="flex-1 h-10 px-3 bg-vortx-black border border-vortx-white/20 text-xs font-mono text-vortx-white focus:outline-none focus:border-vortx-white uppercase placeholder:text-vortx-gray/55"
+                      />
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        size="sm"
+                        loading={applyingCoupon}
+                        className="h-10"
+                      >
+                        Apply
+                      </Button>
+                    </div>
+                    {couponError && (
+                      <p className="text-2xs text-vortx-red font-medium">{couponError}</p>
+                    )}
+                  </form>
+                )}
+              </div>
+
+              <div className="border-t border-vortx-white/10 pt-4 space-y-2.5 text-sm text-vortx-gray">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span className="font-mono text-vortx-white">{formatPrice(subtotal)}</span>
                 </div>
                 {discount > 0 && (
-                  <div className="flex justify-between text-vortx-white">
+                  <div className="flex justify-between text-vortx-success">
                     <span>Discount ({discountPercent}%)</span>
                     <span className="font-mono">-{formatPrice(discount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="font-mono text-vortx-white">{shipping === 0 ? 'FREE' : formatPrice(shipping)}</span>
+                  <span className="font-mono text-vortx-white">
+                    {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                  </span>
                 </div>
-                <div className="flex justify-between border-t border-vortx-white/10 pt-3 text-lg font-bold text-vortx-white">
-                  <span>TOTAL DUE</span>
-                  <span className="font-mono text-lg">{formatPrice(total)}</span>
+                <div className="flex justify-between items-baseline border-t border-vortx-white/10 pt-3.5 text-base font-bold text-vortx-white">
+                  <span className="font-display uppercase tracking-wider">Total Due</span>
+                  <span className="font-mono text-xl">{formatPrice(total)}</span>
                 </div>
               </div>
 
               {checkoutError && (
-                <p className="text-sm font-bold text-vortx-red bg-vortx-red/10 border border-vortx-red/20 p-3 text-center">
+                <p className="text-xs font-medium text-vortx-red bg-vortx-red/10 border border-vortx-red/25 p-3.5 leading-relaxed">
                   {checkoutError}
                 </p>
               )}
 
-              <button
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={razorpayLoading}
                 onClick={handleOrderSubmission}
-                disabled={razorpayLoading}
-                className="w-full py-4 bg-vortx-white text-vortx-black font-sans text-base font-bold tracking-widest hover:bg-vortx-white/90 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {razorpayLoading ? 'PROCESSING…' : paymentMethod === 'cod' ? 'CONFIRM ORDER' : 'PAY & PLACE ORDER'}
-              </button>
+                <Lock className="w-3.5 h-3.5" />
+                <span>
+                  {razorpayLoading
+                    ? 'Processing…'
+                    : paymentMethod === 'cod'
+                      ? `Confirm COD Order · ${formatPrice(total)}`
+                      : `Pay & Place Order · ${formatPrice(total)}`}
+                </span>
+              </Button>
             </div>
-          </div>
-
+          </aside>
         </div>
       </div>
 
-      {/* NEW ADDRESS MODAL POPUP */}
-      <Modal open={showAddressModal} onClose={() => setShowAddressModal(false)} backdropClassName="bg-black/70 backdrop-blur-sm">
-          <form onSubmit={handleAddNewAddress} className="relative w-full max-w-lg bg-vortx-dark border border-vortx-white/20 p-6 elevated space-y-4">
-            <div className="flex justify-between items-center border-b border-vortx-white/10 pb-3">
-              <span className="font-sans text-lg sm:text-xl font-bold tracking-wider text-vortx-white">ADD DELIVERY ADDRESS</span>
-              <button type="button" onClick={() => setShowAddressModal(false)} className="text-vortx-gray hover:text-vortx-white transition">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <Modal
+        open={showAddressModal}
+        onClose={() => {
+          setShowAddressModal(false);
+          setAddressError('');
+        }}
+      >
+        <form
+          onSubmit={handleAddNewAddress}
+          className="w-full max-w-lg bg-vortx-dark border border-vortx-white/15 p-6 sm:p-8 elevated space-y-5"
+        >
+          <div className="flex justify-between items-center border-b border-vortx-white/10 pb-4">
+            <h3 className="font-display text-lg font-extrabold tracking-wide text-vortx-white uppercase">
+              Add Delivery Address
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddressModal(false);
+                setAddressError('');
+              }}
+              aria-label="Close modal"
+              className="p-1 text-vortx-gray hover:text-vortx-white transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="addr-type" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">ADDRESS TYPE</label>
-                <select
-                  id="addr-type"
-                  value={type}
-                  onChange={(e) => setType(e.target.value as any)}
-                  className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-sans font-bold tracking-wider"
-                >
-                  <option value="shipping">SHIPPING</option>
-                  <option value="billing">BILLING</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="addr-phone" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">PHONE NUMBER</label>
-                <input
-                  id="addr-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="DELIVERY CONTACT"
-                  className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
-                  required
-                />
-              </div>
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="addr-line1" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">ADDRESS LINE 1</label>
+              <label
+                htmlFor="addr-type"
+                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              >
+                Address Type
+              </label>
+              <select
+                id="addr-type"
+                value={type}
+                onChange={(e) => setType(e.target.value as 'shipping' | 'billing')}
+                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white"
+              >
+                <option value="shipping">Shipping</option>
+                <option value="billing">Billing</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="addr-phone"
+                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              >
+                10-Digit Phone
+              </label>
               <input
-                id="addr-line1"
-                type="text"
-                value={addressLine1}
-                onChange={(e) => setAddressLine1(e.target.value)}
-                placeholder="HOUSE NO, BUILDING, ROAD"
-                className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
+                id="addr-phone"
+                type="tel"
+                value={phone}
+                maxLength={10}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                placeholder="9876543210"
+                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
                 required
               />
             </div>
+          </div>
 
+          <div>
+            <label
+              htmlFor="addr-line1"
+              className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+            >
+              Address Line 1
+            </label>
+            <input
+              id="addr-line1"
+              type="text"
+              value={addressLine1}
+              onChange={(e) => setAddressLine1(e.target.value)}
+              placeholder="House / Flat No., Building, Street"
+              className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+              required
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="addr-line2"
+              className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+            >
+              Address Line 2 (Optional)
+            </label>
+            <input
+              id="addr-line2"
+              type="text"
+              value={addressLine2}
+              onChange={(e) => setAddressLine2(e.target.value)}
+              placeholder="Locality, Area, Landmark"
+              className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="addr-line2" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">ADDRESS LINE 2 (OPTIONAL)</label>
+              <label
+                htmlFor="addr-city"
+                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              >
+                City
+              </label>
               <input
-                id="addr-line2"
+                id="addr-city"
                 type="text"
-                value={addressLine2}
-                onChange={(e) => setAddressLine2(e.target.value)}
-                placeholder="LOCALITY, AREA, LANDMARK"
-                className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="City"
+                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                required
               />
             </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <label htmlFor="addr-city" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">CITY</label>
-                <input
-                  id="addr-city"
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="CITY"
-                  className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="addr-state" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">STATE</label>
-                <input
-                  id="addr-state"
-                  type="text"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  placeholder="STATE"
-                  className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="addr-postal" className="block text-sm sm:text-base font-sans font-bold tracking-wider text-vortx-gray uppercase mb-1.5">PINCODE</label>
-                <input
-                  id="addr-postal"
-                  type="text"
-                  value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
-                  placeholder="PINCODE"
-                  className="w-full bg-vortx-black border border-vortx-white/20 px-4 py-3 text-base text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/30"
-                  required
-                />
-              </div>
+            <div>
+              <label
+                htmlFor="addr-state"
+                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              >
+                State
+              </label>
+              <input
+                id="addr-state"
+                type="text"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+                placeholder="State"
+                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                required
+              />
             </div>
+            <div>
+              <label
+                htmlFor="addr-postal"
+                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              >
+                Pincode
+              </label>
+              <input
+                id="addr-postal"
+                type="text"
+                value={postalCode}
+                maxLength={6}
+                onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="400001"
+                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                required
+              />
+            </div>
+          </div>
 
-            {addressError && (
-              <p className="text-sm font-bold text-vortx-red bg-vortx-red/10 border border-vortx-red/20 p-3 text-center">
-                {addressError}
-              </p>
-            )}
+          {addressError && (
+            <p className="text-xs font-medium text-vortx-red bg-vortx-red/10 border border-vortx-red/25 p-3">
+              {addressError}
+            </p>
+          )}
 
-            <button
-              type="submit"
-              className="w-full py-4.5 bg-vortx-white text-vortx-black font-sans text-base font-bold tracking-widest hover:bg-vortx-white/95 transition uppercase"
-            >
-              SAVE ADDRESS
-            </button>
-          </form>
+          <Button type="submit" variant="primary" size="lg" fullWidth>
+            Save Address
+          </Button>
+        </form>
       </Modal>
-
-
     </div>
   );
 }

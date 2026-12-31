@@ -1,353 +1,600 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useStore } from '@/components/StoreContext';
-import { mockDb, fetchSupabaseProducts } from '@/lib/supabase';
-import { SlidersHorizontal, Search, RefreshCw, X } from 'lucide-react';
-import { ProductCard } from '@/components/commerce/ProductCard';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { SlidersHorizontal, Search, X, ArrowUpDown } from 'lucide-react';
+import { fetchSupabaseProducts } from '@/lib/supabase';
+import { ProductCard, type ProductCardProduct } from '@/components/commerce/ProductCard';
 import { ProductGridSkeleton } from '@/components/ProductSkeleton';
+import { Drawer } from '@/components/ui/Drawer';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Button } from '@/components/ui/Button';
+
+type AvailabilityFilter = 'all' | 'instock' | 'preorder';
+type CollectionFilter = 'all' | 'new' | 'best';
+
+interface CatalogProduct extends ProductCardProduct {
+  description?: string;
+  is_in_stock?: boolean;
+  created_at?: string;
+}
+
+const CATEGORIES = [
+  { label: 'All Silhouettes', value: 'all' },
+  { label: 'Tops', value: 'tops' },
+  { label: 'Bottoms', value: 'bottoms' },
+  { label: 'Cut Sleeves', value: 'cut-sleeves' },
+];
+
+const GENDERS = [
+  { label: 'All', value: 'all' },
+  { label: 'Men', value: 'men' },
+  { label: 'Women', value: 'women' },
+  { label: 'Unisex', value: 'unisex' },
+];
+
+interface FilterSidebarProps {
+  availability: AvailabilityFilter;
+  selectedCategory: string;
+  selectedGender: string;
+  collectionFilter: CollectionFilter;
+  onSelectAvailability: (val: AvailabilityFilter) => void;
+  onSelectCategory: (val: string) => void;
+  onSelectGender: (val: string) => void;
+  onSelectCollection: (val: CollectionFilter) => void;
+}
+
+function FilterSidebar({
+  availability,
+  selectedCategory,
+  selectedGender,
+  collectionFilter,
+  onSelectAvailability,
+  onSelectCategory,
+  onSelectGender,
+  onSelectCollection,
+}: FilterSidebarProps) {
+  return (
+    <div className="catalog-filters">
+      <div className="catalog-filter-group">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3.5 uppercase">
+          Availability
+        </h3>
+        <div className="space-y-1">
+          {[
+            { label: 'All Gear', value: 'all' as const },
+            { label: 'In Stock', value: 'instock' as const },
+            { label: 'Pre-Order', value: 'preorder' as const },
+          ].map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => onSelectAvailability(item.value)}
+              className={`block w-full text-xs font-medium tracking-wider text-left transition py-2.5 pl-3 border-l-2 uppercase ${
+                availability === item.value
+                  ? 'text-vortx-white font-semibold border-vortx-red bg-vortx-white/5'
+                  : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/[0.03]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="catalog-filter-group">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3.5 uppercase">
+          Category
+        </h3>
+        <div className="space-y-1">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.value}
+              type="button"
+              onClick={() => onSelectCategory(cat.value)}
+              className={`block w-full text-xs font-medium tracking-wider text-left transition py-2.5 pl-3 border-l-2 uppercase ${
+                selectedCategory === cat.value
+                  ? 'text-vortx-white font-semibold border-vortx-red bg-vortx-white/5'
+                  : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/[0.03]'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="catalog-filter-group">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3.5 uppercase">
+          Fit / Gender
+        </h3>
+        <div className="space-y-1">
+          {GENDERS.map((gen) => (
+            <button
+              key={gen.value}
+              type="button"
+              onClick={() => onSelectGender(gen.value)}
+              className={`block w-full text-xs font-medium tracking-wider text-left transition py-2.5 pl-3 border-l-2 uppercase ${
+                selectedGender === gen.value
+                  ? 'text-vortx-white font-semibold border-vortx-red bg-vortx-white/5'
+                  : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/[0.03]'
+              }`}
+            >
+              {gen.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="catalog-filter-group">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3.5 uppercase">
+          Collection
+        </h3>
+        <div className="space-y-1">
+          {[
+            { label: 'All Releases', value: 'all' as const },
+            { label: 'New Drop', value: 'new' as const },
+            { label: 'Best Sellers', value: 'best' as const },
+          ].map((col) => (
+            <button
+              key={col.value}
+              type="button"
+              onClick={() => onSelectCollection(col.value)}
+              className={`block w-full text-xs font-medium tracking-wider text-left transition py-2.5 pl-3 border-l-2 uppercase ${
+                collectionFilter === col.value
+                  ? 'text-vortx-white font-semibold border-vortx-red bg-vortx-white/5'
+                  : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/[0.03]'
+              }`}
+            >
+              {col.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function parseFilterStateFromParams(params: URLSearchParams) {
+  const gender = params.get('gender') || 'all';
+  const category = params.get('category') || 'all';
+  const filter = params.get('filter');
+
+  let availability: AvailabilityFilter = 'all';
+  let collectionFilter: CollectionFilter = 'all';
+  let sortBy = 'featured';
+
+  if (filter === 'preorder') {
+    availability = 'preorder';
+  } else if (filter === 'instock') {
+    availability = 'instock';
+  } else if (filter === 'new') {
+    collectionFilter = 'new';
+    sortBy = 'newest';
+  } else if (filter === 'best') {
+    collectionFilter = 'best';
+  }
+
+  return { gender, category, availability, collectionFilter, sortBy };
+}
 
 function ShopContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { preOrderMode, togglePreOrderMode } = useStore();
-  const [dbProducts, setDbProducts] = useState<any[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const queryKey = searchParams.toString();
 
-  // Filter States
+  const initialParsed = parseFilterStateFromParams(searchParams);
+
+  const [dbProducts, setDbProducts] = useState<CatalogProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const [prevQueryKey, setPrevQueryKey] = useState(queryKey);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedGender, setSelectedGender] = useState('all');
-  const [sortBy, setSortBy] = useState('featured');
+  const [selectedCategory, setSelectedCategory] = useState(initialParsed.category);
+  const [selectedGender, setSelectedGender] = useState(initialParsed.gender);
+  const [availability, setAvailability] = useState<AvailabilityFilter>(initialParsed.availability);
+  const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>(
+    initialParsed.collectionFilter
+  );
+  const [sortBy, setSortBy] = useState(initialParsed.sortBy);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-  // Load products from live Supabase
+  if (queryKey !== prevQueryKey) {
+    setPrevQueryKey(queryKey);
+    const parsed = parseFilterStateFromParams(searchParams);
+    setSelectedGender(parsed.gender);
+    setSelectedCategory(parsed.category);
+    setAvailability(parsed.availability);
+    setCollectionFilter(parsed.collectionFilter);
+    setSortBy(parsed.sortBy);
+  }
+
   useEffect(() => {
     const loadProducts = async () => {
       setIsLoading(true);
-      const prods = await fetchSupabaseProducts();
-      setDbProducts(prods);
-      setIsLoading(false);
+      setLoadError(false);
+      try {
+        const prods = await fetchSupabaseProducts();
+        setDbProducts(Array.isArray(prods) ? prods : []);
+      } catch {
+        setLoadError(true);
+      } finally {
+        setIsLoading(false);
+      }
     };
     loadProducts();
   }, []);
 
-  // Update filters based on query params (navbar links)
   useEffect(() => {
-    const gender = searchParams.get('gender');
-    if (gender) {
-      setSelectedGender(gender);
-    } else {
-      setSelectedGender('all');
+    if (searchParams.get('focus') === 'search') {
+      const id = setTimeout(() => searchInputRef.current?.focus(), 100);
+      return () => clearTimeout(id);
     }
+  }, [searchParams]);
 
-    const category = searchParams.get('category');
-    if (category) {
-      setSelectedCategory(category);
-    } else {
-      setSelectedCategory('all');
-    }
-
-    const filter = searchParams.get('filter');
-    if (filter === 'preorder') {
-      if (!preOrderMode) {
-        togglePreOrderMode();
-      }
-    } else if (filter === 'instock') {
-      if (preOrderMode) {
-        togglePreOrderMode();
-      }
-    }
-  }, [searchParams, preOrderMode, togglePreOrderMode]);
-
-  // Apply filters
-  useEffect(() => {
+  const filteredProducts = useMemo(() => {
     let result = [...dbProducts];
 
-    // Filter by Catalog Mode (Pre-Order vs In Stock)
-    if (preOrderMode) {
-      result = result.filter(p => p.pre_order_available);
+    if (availability === 'preorder') {
+      result = result.filter((p) => p.pre_order_available);
+    } else if (availability === 'instock') {
+      result = result.filter((p) => {
+        const stock = p.variants?.reduce((sum, v) => sum + v.stock, 0) ?? 0;
+        return p.is_in_stock !== false && stock > 0;
+      });
     }
 
-    // Filter by Category
+    if (collectionFilter === 'new') {
+      const newTagged = result.filter((p) => p.badge?.toUpperCase().includes('NEW'));
+      if (newTagged.length > 0) result = newTagged;
+    } else if (collectionFilter === 'best') {
+      const bestTagged = result.filter((p) => p.badge?.toUpperCase().includes('BEST'));
+      if (bestTagged.length > 0) result = bestTagged;
+    }
+
     if (selectedCategory !== 'all') {
-      result = result.filter(p => p.category === selectedCategory);
+      result = result.filter((p) => p.category === selectedCategory);
     }
 
-    // Filter by Gender
     if (selectedGender !== 'all') {
-      result = result.filter(p => p.gender === selectedGender || p.gender === 'unisex');
-    }
-
-    // Filter by Search Query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
+      result = result.filter(
+        (p) => p.gender === selectedGender || p.gender === 'unisex'
       );
     }
 
-    // Sort Products
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q) ||
+          (p.category || '').toLowerCase().includes(q)
+      );
+    }
+
     if (sortBy === 'price-asc') {
       result.sort((a, b) => a.price - b.price);
     } else if (sortBy === 'price-desc') {
       result.sort((a, b) => b.price - a.price);
     } else if (sortBy === 'newest') {
-      result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      result.sort(
+        (a, b) =>
+          new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+      );
     }
 
-    setFilteredProducts(result);
-  }, [dbProducts, preOrderMode, selectedCategory, selectedGender, searchQuery, sortBy]);
+    return result;
+  }, [
+    dbProducts,
+    availability,
+    collectionFilter,
+    selectedCategory,
+    selectedGender,
+    searchQuery,
+    sortBy,
+  ]);
+
+  const resetAllFilters = () => {
+    setSelectedCategory('all');
+    setSelectedGender('all');
+    setAvailability('all');
+    setCollectionFilter('all');
+    setSearchQuery('');
+    setSortBy('featured');
+    router.replace('/shop', { scroll: false });
+  };
+
+  const hasActiveFilters =
+    selectedCategory !== 'all' ||
+    selectedGender !== 'all' ||
+    availability !== 'all' ||
+    collectionFilter !== 'all' ||
+    searchQuery.trim().length > 0;
+
+  const pageTitle =
+    availability === 'preorder'
+      ? 'Pre-Order Drop'
+      : collectionFilter === 'new'
+      ? 'New Drop'
+      : collectionFilter === 'best'
+      ? 'Best Sellers'
+      : selectedCategory !== 'all'
+      ? CATEGORIES.find((c) => c.value === selectedCategory)?.label || 'Collection'
+      : selectedGender !== 'all'
+      ? `${selectedGender} Collection`
+      : 'All Performance Gear';
 
   return (
-    <div className="py-16 lg:py-20 bg-vortx-black min-h-screen">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-
-        {/* Page Header */}
-        <div className="border-b border-vortx-white/10 pb-8 mb-10">
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-vortx-white">
-            {preOrderMode ? 'PRE-ORDERS CATALOG' : 'GEAR CATALOG'}
-          </h1>
-          <p className="text-xs text-vortx-gray mt-2 tracking-widest uppercase font-semibold">
-            {preOrderMode ? 'RESERVE NEXT GENERATION WARRIOR TECH' : 'ENGINEERED STRENGTH FOR HYBRID ATHLETES'}
-          </p>
+    <div className="bg-vortx-black min-h-screen text-vortx-white pb-20">
+      <section className="border-b border-vortx-white/10 bg-vortx-dark/40 py-10 sm:py-16">
+        <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-2">
+            <p className="font-mono text-2xs font-medium tracking-[0.22em] text-vortx-gray uppercase">
+              VORTX Performance Catalog
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-vortx-white uppercase leading-none">
+              {pageTitle}
+            </h1>
+          </div>
+          {!isLoading && (
+            <p className="font-mono text-xs text-vortx-gray uppercase tracking-widest">
+              {filteredProducts.length}{' '}
+              {filteredProducts.length === 1 ? 'Product' : 'Products'}
+            </p>
+          )}
         </div>
+      </section>
 
-        {/* Filter Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-10 xl:gap-14">
-
-          {/* Left Side Sidebar Filters (Desktop Only) */}
-          <div className="hidden lg:block lg:col-span-1 border-r border-vortx-white/10 pr-10">
-            <aside className="catalog-filters">
-
-              {/* Category Filter */}
-              <div className="catalog-filter-group">
-                <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">CATEGORY</h4>
-                <div className="space-y-1">
-                  {['all', 'tops', 'bottoms', 'cut-sleeves'].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`block w-full text-xs font-medium tracking-wide text-left transition py-2 pl-3 border-l-2 ${selectedCategory === cat
-                          ? 'text-vortx-white font-bold border-vortx-white bg-vortx-white/5'
-                          : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/2'
-                        }`}
-                    >
-                      {cat.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Gender Filter */}
-              <div className="catalog-filter-group">
-                <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">GENDER</h4>
-                <div className="space-y-1">
-                  {['all', 'men', 'women', 'unisex'].map((gen) => (
-                    <button
-                      key={gen}
-                      onClick={() => setSelectedGender(gen)}
-                      className={`block w-full text-xs font-medium tracking-wide text-left transition py-2 pl-3 border-l-2 ${selectedGender === gen
-                          ? 'text-vortx-white font-bold border-vortx-white bg-vortx-white/5'
-                          : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/2'
-                        }`}
-                    >
-                      {gen.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sort Options */}
-              <div className="catalog-filter-group">
-                <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">SORT BY</h4>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full bg-vortx-dark border border-vortx-white/20 px-3.5 py-2.5 text-xs text-vortx-white focus:outline-none focus:border-vortx-white font-sans font-bold tracking-wide"
-                >
-                  <option value="featured">FEATURED</option>
-                  <option value="price-asc">PRICE: LOW TO HIGH</option>
-                  <option value="price-desc">PRICE: HIGH TO LOW</option>
-                  <option value="newest">NEW RELEASES</option>
-                </select>
-              </div>
-
-            </aside>
+      <div className="vortx-container pt-6 sm:pt-10">
+        <div className="flex flex-col sm:flex-row gap-3 pb-6 mb-8 border-b border-vortx-white/10">
+          <div className="relative flex-1 flex items-center">
+            <Search className="absolute left-3.5 w-4 h-4 text-vortx-gray pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder="Search oversized tees, joggers, tanks, shorts..."
+              aria-label="Search products"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-11 bg-vortx-dark border border-vortx-white/15 pl-10 pr-10 text-xs sm:text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/60"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3 text-vortx-gray hover:text-vortx-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          {/* Right Side Catalog Grid */}
-          <div className="lg:col-span-3">
-
-            {/* Catalog Action Header Bar (Search & Mobile Filter Trigger) */}
-            <div className="flex gap-4 mb-6">
-              {/* Universal Search Input */}
-              <div className="relative flex-grow flex items-center">
-                <Search className="absolute left-3.5 w-4 h-4 text-vortx-gray/50" />
-                <input
-                  type="text"
-                  placeholder="SEARCH GEAR"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-vortx-dark border border-vortx-white/20 px-3.5 py-2.5 pl-10 text-xs text-vortx-white focus:outline-none focus:border-vortx-white font-mono placeholder:text-vortx-gray/50 uppercase"
-                />
-              </div>
-
-              {/* Mobile Filter Button */}
-              <button
-                onClick={() => setIsMobileFiltersOpen(true)}
-                className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-vortx-white text-vortx-black hover:bg-vortx-white/90 font-sans text-xs font-bold tracking-widest uppercase transition flex-shrink-0"
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="relative flex-1 sm:flex-none sm:w-52 min-w-0">
+              <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-vortx-gray pointer-events-none" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort products"
+                className="w-full h-11 bg-vortx-dark border border-vortx-white/15 pl-9 pr-3 text-xs font-mono uppercase tracking-wider text-vortx-white focus:outline-none focus:border-vortx-white"
               >
-                <SlidersHorizontal className="w-4 h-4" />
-                FILTERS
-              </button>
+                <option value="featured">Sort: Featured</option>
+                <option value="newest">Sort: Newest</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
             </div>
 
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => setIsMobileFiltersOpen(true)}
+              className="lg:hidden flex-shrink-0 px-4"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filters</span>
+            </Button>
+          </div>
+        </div>
+
+        {hasActiveFilters && (
+          <div className="flex flex-wrap items-center gap-2 mb-8">
+            <span className="font-mono text-3xs uppercase tracking-widest text-vortx-gray mr-1">
+              Active:
+            </span>
+            {availability !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setAvailability('all')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-vortx-white/10 border border-vortx-white/15 font-mono text-3xs uppercase tracking-wider text-vortx-white hover:border-vortx-white"
+              >
+                {availability}
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {selectedCategory !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-vortx-white/10 border border-vortx-white/15 font-mono text-3xs uppercase tracking-wider text-vortx-white hover:border-vortx-white"
+              >
+                {selectedCategory.replace('-', ' ')}
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {selectedGender !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedGender('all')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-vortx-white/10 border border-vortx-white/15 font-mono text-3xs uppercase tracking-wider text-vortx-white hover:border-vortx-white"
+              >
+                {selectedGender}
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {collectionFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setCollectionFilter('all')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-vortx-white/10 border border-vortx-white/15 font-mono text-3xs uppercase tracking-wider text-vortx-white hover:border-vortx-white"
+              >
+                {collectionFilter === 'new' ? 'New Drop' : 'Best Sellers'}
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-vortx-white/10 border border-vortx-white/15 font-mono text-3xs uppercase tracking-wider text-vortx-white hover:border-vortx-white"
+              >
+                &ldquo;{searchQuery.trim()}&rdquo;
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="ml-2 text-2xs font-mono uppercase tracking-wider text-vortx-gray hover:text-vortx-white underline underline-offset-4"
+            >
+              Clear All
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12">
+          <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 border-r border-vortx-white/10 pr-8">
+            <div className="sticky top-28">
+              <FilterSidebar
+                availability={availability}
+                selectedCategory={selectedCategory}
+                selectedGender={selectedGender}
+                collectionFilter={collectionFilter}
+                onSelectAvailability={setAvailability}
+                onSelectCategory={setSelectedCategory}
+                onSelectGender={setSelectedGender}
+                onSelectCollection={setCollectionFilter}
+              />
+            </div>
+          </aside>
+
+          <div className="lg:col-span-9 xl:col-span-10">
             {isLoading ? (
-              <ProductGridSkeleton count={6} />
+              <ProductGridSkeleton count={6} columns={3} />
+            ) : loadError ? (
+              <EmptyState
+                title="Catalog Temporarily Unavailable"
+                description="We encountered an error loading products. Please try refreshing the page."
+                action={{ label: 'Reload Page', onClick: () => window.location.reload() }}
+              />
             ) : filteredProducts.length === 0 ? (
-              <div className="h-64 flex flex-col items-center justify-center border border-dashed border-vortx-white/10 rounded">
-                <p className="font-sans text-xs font-bold tracking-wider text-vortx-gray">NO GEAR MATCHES THE SELECTED FILTERS</p>
-                <button
-                  onClick={() => {
-                    setSelectedCategory('all');
-                    setSelectedGender('all');
-                    setSearchQuery('');
-                  }}
-                  className="mt-4 px-5 py-2 border border-vortx-white text-vortx-white text-xs font-sans font-bold tracking-widest hover:bg-vortx-white hover:text-vortx-black transition"
-                >
-                  RESET FILTERS
-                </button>
-              </div>
+              <EmptyState
+                title="No Matching Gear Found"
+                description={
+                  availability === 'preorder'
+                    ? 'There are currently no pre-order items active. Switch back to All Gear to shop in-stock performance essentials.'
+                    : 'Try clearing a filter or adjusting your search query.'
+                }
+                action={{ label: 'Reset All Filters', onClick: resetAllFilters }}
+              />
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-                {filteredProducts.map((prod) => (
-                  <ProductCard key={prod.id} product={prod} />
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+                {filteredProducts.map((prod, idx) => (
+                  <ProductCard key={prod.id} product={prod} priority={idx < 3} />
                 ))}
               </div>
             )}
-
           </div>
-
         </div>
-
       </div>
 
-      {/* Mobile Filters Drawer Modal */}
-      {isMobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+      <Drawer
+        open={isMobileFiltersOpen}
+        onClose={() => setIsMobileFiltersOpen(false)}
+        ariaLabel="Filter products"
+        widthClassName="w-80 max-w-[85vw]"
+      >
+        <div className="px-6 py-5 border-b border-vortx-white/10 bg-vortx-black flex items-center justify-between">
+          <span className="font-display text-sm font-extrabold tracking-widest uppercase text-vortx-white">
+            Filter Gear
+          </span>
+          <button
+            type="button"
             onClick={() => setIsMobileFiltersOpen(false)}
-          />
-
-          {/* Slide-out Panel */}
-          <div className="relative w-80 max-w-full bg-vortx-dark border-l border-vortx-white/10 p-6 flex flex-col justify-between elevated h-full">
-            <div className="space-y-8 overflow-y-auto pr-1">
-              <div className="flex justify-between items-center border-b border-vortx-white/10 pb-4">
-                <span className="font-display text-xs font-bold tracking-widest text-vortx-white uppercase">FILTERS & SORT</span>
-                <button
-                  onClick={() => setIsMobileFiltersOpen(false)}
-                  className="p-1 hover:bg-vortx-white/10 rounded transition text-vortx-gray hover:text-vortx-white"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Category Filter */}
-              <div className="catalog-filter-group">
-                <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">CATEGORY</h4>
-                <div className="space-y-1">
-                  {['all', 'tops', 'bottoms', 'cut-sleeves'].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => {
-                        setSelectedCategory(cat);
-                        setIsMobileFiltersOpen(false);
-                      }}
-                      className={`block w-full text-xs font-medium tracking-wide text-left transition py-2.5 pl-3 border-l-2 ${selectedCategory === cat
-                          ? 'text-vortx-white font-bold border-vortx-white bg-vortx-white/5'
-                          : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/2'
-                        }`}
-                    >
-                      {cat.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Gender Filter */}
-              <div className="catalog-filter-group">
-                <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">GENDER</h4>
-                <div className="space-y-1">
-                  {['all', 'men', 'women', 'unisex'].map((gen) => (
-                    <button
-                      key={gen}
-                      onClick={() => {
-                        setSelectedGender(gen);
-                        setIsMobileFiltersOpen(false);
-                      }}
-                      className={`block w-full text-xs font-medium tracking-wide text-left transition py-2.5 pl-3 border-l-2 ${selectedGender === gen
-                          ? 'text-vortx-white font-bold border-vortx-white bg-vortx-white/5'
-                          : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/2'
-                        }`}
-                    >
-                      {gen.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sort Options */}
-              <div className="catalog-filter-group">
-                <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">SORT BY</h4>
-                <select
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value);
-                    setIsMobileFiltersOpen(false);
-                  }}
-                  className="w-full bg-vortx-black border border-vortx-white/20 px-3.5 py-2.5 text-xs text-vortx-white focus:outline-none focus:border-vortx-white font-sans font-bold tracking-wide"
-                >
-                  <option value="featured">FEATURED</option>
-                  <option value="price-asc">PRICE: LOW TO HIGH</option>
-                  <option value="price-desc">PRICE: HIGH TO LOW</option>
-                  <option value="newest">NEW RELEASES</option>
-                </select>
-              </div>
-            </div>
-
-            <button
-              onClick={() => {
-                setSelectedCategory('all');
-                setSelectedGender('all');
-                setSearchQuery('');
-                setIsMobileFiltersOpen(false);
-              }}
-              className="w-full py-3 mt-6 border border-vortx-white/20 text-vortx-gray hover:border-vortx-white hover:text-vortx-white text-xs font-sans font-bold tracking-widest transition uppercase"
-            >
-              RESET FILTERS
-            </button>
-          </div>
+            aria-label="Close filters"
+            className="p-1 text-vortx-gray hover:text-vortx-white transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      )}
 
+        <div className="flex-1 overflow-y-auto px-6 py-6">
+          <FilterSidebar
+            availability={availability}
+            selectedCategory={selectedCategory}
+            selectedGender={selectedGender}
+            collectionFilter={collectionFilter}
+            onSelectAvailability={(v) => {
+              setAvailability(v);
+              setIsMobileFiltersOpen(false);
+            }}
+            onSelectCategory={(v) => {
+              setSelectedCategory(v);
+              setIsMobileFiltersOpen(false);
+            }}
+            onSelectGender={(v) => {
+              setSelectedGender(v);
+              setIsMobileFiltersOpen(false);
+            }}
+            onSelectCollection={(v) => {
+              setCollectionFilter(v);
+              setIsMobileFiltersOpen(false);
+            }}
+          />
+        </div>
+
+        <div className="p-6 border-t border-vortx-white/10 bg-vortx-black grid grid-cols-2 gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              resetAllFilters();
+              setIsMobileFiltersOpen(false);
+            }}
+          >
+            Reset
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setIsMobileFiltersOpen(false)}
+          >
+            Show ({filteredProducts.length})
+          </Button>
+        </div>
+      </Drawer>
     </div>
   );
 }
 
 export default function Shop() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-vortx-black text-vortx-white flex items-center justify-center font-display text-xs font-bold tracking-widest uppercase">
-        LOADING CATALOG...
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-vortx-black py-16">
+          <div className="vortx-container space-y-8">
+            <div className="h-10 w-64 bg-vortx-white/10 animate-shimmer" />
+            <ProductGridSkeleton count={6} columns={3} />
+          </div>
+        </div>
+      }
+    >
       <ShopContent />
     </Suspense>
   );

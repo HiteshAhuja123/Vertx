@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Work_Sans, Archivo, IBM_Plex_Mono } from 'next/font/google';
+import './fonts.css';
 import './globals.css';
 import { StoreProvider } from '@/components/StoreContext';
 import { MotionProvider } from '@/components/ui/Motion';
@@ -8,27 +8,6 @@ import { ProductLoaderOverlay } from '@/components/ProductLoaderOverlay';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { BUSINESS } from '@/lib/business';
-
-const workSans = Work_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-worksans',
-  display: 'swap',
-});
-
-const archivo = Archivo({
-  subsets: ['latin'],
-  weight: ['700', '800', '900'],
-  variable: '--font-archivo',
-  display: 'swap',
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-plexmono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: {
@@ -85,17 +64,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`h-full scroll-smooth ${workSans.variable} ${archivo.variable} ${plexMono.variable}`}
-    >
+    <html lang="en" className="h-full scroll-smooth">
       <body className="min-h-screen bg-vortx-black text-vortx-white flex flex-col antialiased font-sans">
         <MotionProvider>
           <StoreProvider>
             <ProductLoaderOverlay />
             <Suspense
               fallback={
-                <div className="h-[72px] bg-vortx-black border-b border-vortx-white/10 w-full" />
+                <div className="h-[68px] sm:h-[72px] bg-vortx-black border-b border-vortx-white/10 w-full" />
               }
             >
               <Navbar />
