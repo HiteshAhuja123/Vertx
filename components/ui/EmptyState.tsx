@@ -22,15 +22,15 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`border border-dashed border-vortx-white/15 bg-vortx-dark/40 px-6 py-14 text-center flex flex-col items-center justify-center gap-4 ${className}`}
+      className={`rounded-xl bg-muted/60 border border-hairline px-6 py-14 text-center flex flex-col items-center justify-center gap-4 ${className}`}
     >
-      {icon && <div className="text-vortx-gray/50">{icon}</div>}
+      {icon && <div className="text-ink-secondary/60">{icon}</div>}
       <div className="space-y-1.5 max-w-sm">
-        <h3 className="font-display text-base sm:text-lg font-bold tracking-wide text-vortx-white uppercase">
+        <h3 className="text-base sm:text-lg font-semibold text-ink tracking-[-0.01em]">
           {title}
         </h3>
         {description && (
-          <p className="text-xs sm:text-sm text-vortx-gray leading-relaxed">{description}</p>
+          <p className="text-sm text-ink-secondary leading-relaxed">{description}</p>
         )}
       </div>
       {action && (

@@ -59,7 +59,7 @@ function AuthPortalContent() {
           const res = await login(loginEmail, password);
           if (res.success) {
             setOtpSent(true);
-            setSuccessMsg('OTP Code dispatched successfully.');
+            setSuccessMsg('Verification code dispatched successfully.');
           } else {
             setErrorMsg(res.error || 'Account corresponding to OTP request not found.');
           }
@@ -117,7 +117,7 @@ function AuthPortalContent() {
 
         const res = await signup(fullName, email, phone, password);
         if (res.success) {
-          setSuccessMsg('Account created! Redirecting…');
+          setSuccessMsg('Account created. Redirecting…');
           setTimeout(() => {
             router.push(redirect ? `/${redirect}` : '/profile');
           }, 1200);
@@ -131,23 +131,23 @@ function AuthPortalContent() {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center py-12 sm:py-20 px-4 sm:px-6 bg-vortx-black">
-      <div className="w-full max-w-md border border-vortx-white/15 bg-vortx-dark/60 p-6 sm:p-10 space-y-7">
-        <div className="space-y-2 text-center">
-          <p className="font-mono text-2xs uppercase tracking-[0.22em] text-vortx-red font-semibold">
-            VORTX Athlete Portal
+    <div className="flex-1 flex items-center justify-center py-12 sm:py-20 px-4 sm:px-6 bg-canvas">
+      <div className="w-full max-w-md rounded-xl border border-hairline bg-surface p-6 sm:p-10 space-y-6">
+        <div className="space-y-1.5 text-center">
+          <p className="text-xs font-medium tracking-[0.08em] uppercase text-ink-secondary">
+            VORTX Account
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-vortx-white uppercase">
-            {isLoginTab ? 'Welcome Back' : 'Create Account'}
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-ink">
+            {isLoginTab ? 'Welcome back' : 'Create account'}
           </h1>
-          <p className="text-xs sm:text-sm text-vortx-gray">
+          <p className="text-sm text-ink-secondary">
             {isLoginTab
-              ? 'Sign in to track orders, manage addresses, and access your saved kit.'
-              : 'Join VORTX for faster checkout and 10% off with code WELCOME10.'}
+              ? 'Sign in to track orders, manage addresses, and view your saved items.'
+              : 'Join VORTX for faster checkout and 10% off with WELCOME10.'}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 border border-vortx-white/15 bg-vortx-black p-1">
+        <div className="grid grid-cols-2 rounded-lg border border-hairline bg-canvas p-1 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -156,10 +156,8 @@ function AuthPortalContent() {
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-2.5 font-mono text-2xs font-semibold uppercase tracking-[0.16em] transition ${
-              isLoginTab
-                ? 'bg-vortx-white text-vortx-black'
-                : 'text-vortx-gray hover:text-vortx-white'
+            className={`py-2 rounded-md text-xs font-medium transition-colors ${
+              isLoginTab ? 'bg-ink text-surface' : 'text-ink-secondary hover:text-ink'
             }`}
           >
             Sign In
@@ -171,22 +169,20 @@ function AuthPortalContent() {
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-2.5 font-mono text-2xs font-semibold uppercase tracking-[0.16em] transition ${
-              !isLoginTab
-                ? 'bg-vortx-white text-vortx-black'
-                : 'text-vortx-gray hover:text-vortx-white'
+            className={`py-2 rounded-md text-xs font-medium transition-colors ${
+              !isLoginTab ? 'bg-ink text-surface' : 'text-ink-secondary hover:text-ink'
             }`}
           >
             Register
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {errorMsg && (
-            <div className="p-3.5 border border-vortx-red/30 bg-vortx-red/10 text-vortx-red text-xs space-y-1">
-              <p className="font-semibold">{errorMsg}</p>
+            <div className="p-3.5 rounded-lg border border-accent/25 bg-accent/8 text-accent text-xs space-y-1">
+              <p className="font-medium">{errorMsg}</p>
               {errorMsg.toLowerCase().includes('email not confirmed') && (
-                <p className="text-2xs text-vortx-gray leading-normal">
+                <p className="text-ink-secondary leading-normal">
                   Please check your inbox for the confirmation link before signing in.
                 </p>
               )}
@@ -194,7 +190,7 @@ function AuthPortalContent() {
           )}
 
           {successMsg && (
-            <div className="p-3.5 border border-vortx-success/30 bg-vortx-success/10 text-vortx-success text-xs font-medium">
+            <div className="p-3.5 rounded-lg border border-vortx-success/25 bg-vortx-success/8 text-vortx-success text-xs font-medium">
               {successMsg}
             </div>
           )}
@@ -204,7 +200,7 @@ function AuthPortalContent() {
               <div>
                 <label
                   htmlFor="auth-fullname"
-                  className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                  className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
                   Full Name
                 </label>
@@ -214,7 +210,7 @@ function AuthPortalContent() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Your full name"
-                  className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-4 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                  className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                   required
                 />
               </div>
@@ -222,12 +218,12 @@ function AuthPortalContent() {
               <div>
                 <label
                   htmlFor="auth-signup-phone"
-                  className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                  className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
                   Mobile Number
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-vortx-gray">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-secondary">
                     +91
                   </span>
                   <input
@@ -237,7 +233,7 @@ function AuthPortalContent() {
                     maxLength={10}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                     placeholder="10-digit mobile"
-                    className="w-full h-11 bg-vortx-black border border-vortx-white/20 pl-12 pr-4 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                    className="w-full h-11 rounded-lg bg-canvas border border-hairline pl-11 pr-3.5 text-sm tabular-nums text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                     required
                   />
                 </div>
@@ -249,7 +245,7 @@ function AuthPortalContent() {
             <div>
               <label
                 htmlFor="auth-email"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 Email Address
               </label>
@@ -259,7 +255,7 @@ function AuthPortalContent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-4 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                 required
               />
             </div>
@@ -269,7 +265,7 @@ function AuthPortalContent() {
             <div>
               <label
                 htmlFor="auth-signup-password"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 Password
               </label>
@@ -280,14 +276,14 @@ function AuthPortalContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-4 pr-11 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                  className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 pr-11 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-vortx-gray hover:text-vortx-white transition"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-secondary hover:text-ink transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -302,12 +298,12 @@ function AuthPortalContent() {
                   <div>
                     <label
                       htmlFor="auth-otp-phone"
-                      className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                      className="block text-xs font-medium text-ink-secondary mb-1.5"
                     >
                       Registered Mobile
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-vortx-gray">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-secondary">
                         +91
                       </span>
                       <input
@@ -317,7 +313,7 @@ function AuthPortalContent() {
                         maxLength={10}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                         placeholder="10-digit mobile"
-                        className="w-full h-11 bg-vortx-black border border-vortx-white/20 pl-12 pr-4 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                        className="w-full h-11 rounded-lg bg-canvas border border-hairline pl-11 pr-3.5 text-sm tabular-nums text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                       />
                     </div>
                   </div>
@@ -325,7 +321,7 @@ function AuthPortalContent() {
                   <div>
                     <label
                       htmlFor="auth-otp-code"
-                      className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                      className="block text-xs font-medium text-ink-secondary mb-1.5"
                     >
                       6-Digit Verification Code
                     </label>
@@ -336,7 +332,7 @@ function AuthPortalContent() {
                       value={otpVal}
                       onChange={(e) => setOtpVal(e.target.value.replace(/\D/g, ''))}
                       placeholder="000000"
-                      className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-4 text-center text-base font-mono font-bold tracking-[0.4em] text-vortx-white focus:outline-none focus:border-vortx-white placeholder:tracking-normal placeholder:text-vortx-gray/40"
+                      className="w-full h-11 rounded-lg bg-canvas border border-hairline px-4 text-center text-base font-semibold tracking-[0.35em] tabular-nums text-ink focus:outline-none focus:border-ink/45 placeholder:tracking-normal placeholder:text-ink-secondary/50"
                     />
                   </div>
                 )
@@ -344,7 +340,7 @@ function AuthPortalContent() {
                 <div>
                   <label
                     htmlFor="auth-login-password"
-                    className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                    className="block text-xs font-medium text-ink-secondary mb-1.5"
                   >
                     Password
                   </label>
@@ -355,14 +351,14 @@ function AuthPortalContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-4 pr-11 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/45"
+                      className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 pr-11 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-vortx-gray hover:text-vortx-white transition"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-secondary hover:text-ink transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -372,16 +368,18 @@ function AuthPortalContent() {
             </>
           )}
 
-          <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-            <span>
-              {isLoginTab
-                ? useOtpMode && !otpSent
-                  ? 'Send Verification Code'
-                  : 'Sign In'
-                : 'Create Account'}
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </Button>
+          <div className="pt-1">
+            <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
+              <span>
+                {isLoginTab
+                  ? useOtpMode && !otpSent
+                    ? 'Send Verification Code'
+                    : 'Sign In'
+                  : 'Create Account'}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
 
           {isLoginTab && (
             <div className="text-center pt-1">
@@ -393,7 +391,7 @@ function AuthPortalContent() {
                   setErrorMsg('');
                   setSuccessMsg('');
                 }}
-                className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-widest text-vortx-gray hover:text-vortx-white transition"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink transition-colors"
               >
                 {useOtpMode ? (
                   <Mail className="w-3.5 h-3.5" />
@@ -407,10 +405,10 @@ function AuthPortalContent() {
         </form>
 
         {process.env.NODE_ENV !== 'production' && (
-          <div className="pt-6 border-t border-vortx-white/10 text-center font-mono text-2xs text-vortx-gray leading-relaxed space-y-1.5">
-            <p className="font-semibold text-vortx-white uppercase">Dev Sandbox Access</p>
+          <div className="pt-5 border-t border-hairline text-center text-xs text-ink-secondary space-y-1">
+            <p className="font-medium text-ink">Dev Sandbox Access</p>
             <p>
-              Admin email: <span className="text-vortx-white select-all">admin@vortx.fit</span>
+              Admin email: <span className="text-ink select-all">admin@vortx.fit</span>
             </p>
           </div>
         )}
@@ -423,8 +421,8 @@ export default function AuthPortal() {
   return (
     <Suspense
       fallback={
-        <div className="flex-grow flex items-center justify-center p-6 bg-vortx-black min-h-[60vh]">
-          <div className="w-8 h-8 border-2 border-vortx-white/20 border-t-vortx-white rounded-full animate-spin" />
+        <div className="flex-grow flex items-center justify-center p-6 bg-canvas min-h-[60vh]">
+          <div className="w-7 h-7 border-2 border-hairline border-t-ink rounded-full animate-spin" />
         </div>
       }
     >

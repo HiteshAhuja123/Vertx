@@ -249,7 +249,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [couponCode, setCouponCode] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [preOrderMode, setPreOrderMode] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   const navigateToProduct = (slug: string) => {
     setIsProductLoading(true);
@@ -302,14 +302,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Initialize: Load theme, check auth session, listen for auth changes
   useEffect(() => {
-    // Theme
-    const savedTheme = (localStorage.getItem('vortx_theme') as 'dark' | 'light') || 'dark';
+    // Theme (default: Quiet Performance warm off-white light)
+    const savedTheme = (localStorage.getItem('vortx_theme_qp') as 'dark' | 'light') || 'light';
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
-    if (savedTheme === 'light') {
-      document.documentElement.classList.add('light');
-    } else {
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('light');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
     }
 
     // Cart from localStorage (kept in localStorage — industry standard)
@@ -694,12 +696,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => {
     setTheme(prev => {
       const next = prev === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('vortx_theme', next);
+      localStorage.setItem('vortx_theme_qp', next);
       document.documentElement.setAttribute('data-theme', next);
-      if (next === 'light') {
-        document.documentElement.classList.add('light');
-      } else {
+      if (next === 'dark') {
+        document.documentElement.classList.add('dark');
         document.documentElement.classList.remove('light');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
       }
       logAutomation('SYSTEM', `⚙️ Theme changed to ${next.toUpperCase()} mode.`);
       return next;

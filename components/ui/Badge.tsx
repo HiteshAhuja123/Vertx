@@ -3,11 +3,11 @@ import React from 'react';
 type BadgeTone = 'solid' | 'outline' | 'signal' | 'success' | 'muted';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  solid: 'bg-vortx-white text-vortx-black border border-vortx-white',
-  outline: 'bg-vortx-black/85 text-vortx-white border border-vortx-white/30 backdrop-blur-xs',
-  signal: 'bg-vortx-red text-white border border-vortx-red',
-  success: 'bg-vortx-success/15 text-vortx-success border border-vortx-success/30',
-  muted: 'bg-vortx-white/8 text-vortx-gray border border-vortx-white/12',
+  solid: 'bg-surface/92 text-ink border border-hairline/80',
+  outline: 'bg-ink/82 text-white border border-white/15',
+  signal: 'bg-accent text-white border border-accent',
+  success: 'bg-vortx-success/10 text-vortx-success border border-vortx-success/25',
+  muted: 'bg-muted text-ink-secondary border border-hairline',
 };
 
 interface BadgeProps {
@@ -19,7 +19,7 @@ interface BadgeProps {
 export function Badge({ children, tone = 'solid', className = '' }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 font-mono text-3xs font-semibold uppercase tracking-[0.14em] leading-none ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-sans text-[11px] font-medium tracking-[0.02em] leading-none ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

@@ -187,7 +187,9 @@ export default function CheckoutPage() {
     }
 
     if (!isSupabaseConfigured) {
-      setCheckoutError('Online payments are unavailable right now. Please choose Cash on Delivery.');
+      setCheckoutError(
+        'Online payments are unavailable right now. Please choose Cash on Delivery.'
+      );
       setRazorpayLoading(false);
       return;
     }
@@ -245,7 +247,7 @@ export default function CheckoutPage() {
           email: user?.email || '',
           contact: addresses.find((a) => a.id === effectiveAddressId)?.phone || user?.phone || '',
         },
-        theme: { color: '#09090B' },
+        theme: { color: '#202020' },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -274,8 +276,10 @@ export default function CheckoutPage() {
             router.push(`/profile?success=true&order=${orderData.orderNumber}`);
           } catch (err: unknown) {
             setCheckoutError(
-              `${err instanceof Error ? err.message : 'We could not confirm your payment.'
-              } If you were charged, your order ${orderData.orderNumber
+              `${
+                err instanceof Error ? err.message : 'We could not confirm your payment.'
+              } If you were charged, your order ${
+                orderData.orderNumber
               } will be confirmed automatically — do not pay again.`
             );
             setRazorpayLoading(false);
@@ -304,48 +308,45 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="bg-vortx-black min-h-screen text-vortx-white pb-20">
-      <section className="border-b border-vortx-white/10 bg-vortx-dark/40 py-8 sm:py-12">
+    <div className="bg-canvas min-h-screen text-ink pb-20">
+      <section className="border-b border-hairline bg-surface py-8 sm:py-10">
         <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-widest text-vortx-gray hover:text-vortx-white transition"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Continue Shopping
             </Link>
-            <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight uppercase text-vortx-white">
-              Secure Checkout
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-ink">
+              Checkout
             </h1>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-2xs uppercase tracking-widest text-vortx-gray">
-            <span>01 Bag</span>
-            <span className="text-vortx-white/25">/</span>
-            <span className="text-vortx-white font-semibold">02 Checkout</span>
-            <span className="text-vortx-white/25">/</span>
-            <span>03 Confirmed</span>
+          <div className="flex items-center gap-2.5 text-xs text-ink-secondary">
+            <span>Bag</span>
+            <span>/</span>
+            <span className="text-ink font-medium">Checkout</span>
+            <span>/</span>
+            <span>Confirmation</span>
           </div>
         </div>
       </section>
 
-      <div className="vortx-container pt-8 sm:pt-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-start">
-          <div className="lg:col-span-7 space-y-8">
-            <section className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/45 space-y-6">
-              <div className="flex items-center justify-between gap-4 border-b border-vortx-white/10 pb-4">
+      <div className="vortx-container pt-8 sm:pt-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 items-start">
+          {/* LEFT: ADDRESS & PAYMENT */}
+          <div className="lg:col-span-7 space-y-6">
+            <section className="p-6 sm:p-8 rounded-xl border border-hairline bg-surface space-y-6">
+              <div className="flex items-center justify-between gap-4 border-b border-hairline pb-4">
                 <div>
-                  <span className="font-mono text-3xs uppercase tracking-[0.2em] text-vortx-gray">
-                    Step 01
-                  </span>
-                  <h2 className="font-display text-lg font-extrabold tracking-wide uppercase text-vortx-white">
-                    Delivery Address
-                  </h2>
+                  <span className="text-xs text-ink-secondary">Step 1</span>
+                  <h2 className="text-base sm:text-lg font-semibold text-ink">Delivery Address</h2>
                 </div>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setShowAddressModal(true)}
                 >
@@ -355,8 +356,8 @@ export default function CheckoutPage() {
               </div>
 
               {addresses.length === 0 ? (
-                <div className="text-center py-10 border border-dashed border-vortx-white/15 space-y-4">
-                  <p className="text-sm text-vortx-gray">No delivery address saved yet.</p>
+                <div className="text-center py-10 rounded-lg bg-canvas border border-hairline space-y-3">
+                  <p className="text-sm text-ink-secondary">No delivery address saved yet.</p>
                   <Button
                     type="button"
                     variant="primary"
@@ -370,7 +371,7 @@ export default function CheckoutPage() {
                 <div
                   role="radiogroup"
                   aria-label="Saved delivery addresses"
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
                 >
                   {addresses.map((addr) => {
                     const selected = effectiveAddressId === addr.id;
@@ -384,29 +385,30 @@ export default function CheckoutPage() {
                           setSelectedAddressId(addr.id);
                           setCheckoutError('');
                         }}
-                        className={`w-full text-left p-4 border transition-all ${selected
-                          ? 'border-vortx-white bg-vortx-white/[0.06]'
-                          : 'border-vortx-white/12 bg-vortx-black/50 hover:border-vortx-white/35'
-                          }`}
+                        className={`w-full text-left p-4 rounded-lg border transition-colors ${
+                          selected
+                            ? 'border-ink bg-canvas'
+                            : 'border-hairline bg-surface hover:border-ink/35'
+                        }`}
                       >
-                        <div className="flex items-center justify-between mb-2.5">
-                          <span className="font-mono text-3xs font-semibold uppercase tracking-widest px-2 py-0.5 bg-vortx-white/10 text-vortx-white">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[11px] font-medium capitalize px-2 py-0.5 rounded bg-muted text-ink">
                             {addr.type}
                           </span>
                           {selected && (
-                            <span className="w-5 h-5 bg-vortx-white text-vortx-black flex items-center justify-center">
-                              <Check className="w-3.5 h-3.5" />
+                            <span className="w-5 h-5 rounded-full bg-ink text-surface flex items-center justify-center">
+                              <Check className="w-3 h-3" />
                             </span>
                           )}
                         </div>
-                        <p className="text-sm font-medium text-vortx-white">{addr.addressLine1}</p>
+                        <p className="text-sm font-medium text-ink">{addr.addressLine1}</p>
                         {addr.addressLine2 && (
-                          <p className="text-xs text-vortx-gray mt-0.5">{addr.addressLine2}</p>
+                          <p className="text-xs text-ink-secondary mt-0.5">{addr.addressLine2}</p>
                         )}
-                        <p className="text-xs text-vortx-gray mt-1">
+                        <p className="text-xs text-ink-secondary mt-1">
                           {addr.city}, {addr.state} — {addr.postalCode}
                         </p>
-                        <p className="font-mono text-2xs text-vortx-gray mt-2.5">
+                        <p className="text-xs text-ink-secondary tabular-nums mt-2">
                           +91 {addr.phone}
                         </p>
                       </button>
@@ -416,14 +418,10 @@ export default function CheckoutPage() {
               )}
             </section>
 
-            <section className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/45 space-y-6">
-              <div className="border-b border-vortx-white/10 pb-4">
-                <span className="font-mono text-3xs uppercase tracking-[0.2em] text-vortx-gray">
-                  Step 02
-                </span>
-                <h2 className="font-display text-lg font-extrabold tracking-wide uppercase text-vortx-white">
-                  Payment Method
-                </h2>
+            <section className="p-6 sm:p-8 rounded-xl border border-hairline bg-surface space-y-6">
+              <div className="border-b border-hairline pb-4">
+                <span className="text-xs text-ink-secondary">Step 2</span>
+                <h2 className="text-base sm:text-lg font-semibold text-ink">Payment Method</h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -460,20 +458,20 @@ export default function CheckoutPage() {
                       key={method.id}
                       type="button"
                       onClick={() => setPaymentMethod(method.id)}
-                      className={`p-4 border text-left flex items-start gap-3.5 transition ${active
-                        ? 'border-vortx-white bg-vortx-white/[0.06]'
-                        : 'border-vortx-white/12 bg-vortx-black/50 hover:border-vortx-white/35'
-                        }`}
+                      className={`p-4 rounded-lg border text-left flex items-start gap-3 transition-colors ${
+                        active
+                          ? 'border-ink bg-canvas'
+                          : 'border-hairline bg-surface hover:border-ink/35'
+                      }`}
                     >
                       <Icon
-                        className={`w-5 h-5 mt-0.5 flex-shrink-0 ${active ? 'text-vortx-white' : 'text-vortx-gray'
-                          }`}
+                        className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                          active ? 'text-ink' : 'text-ink-secondary'
+                        }`}
                       />
                       <div className="min-w-0">
-                        <p className="font-sans text-xs sm:text-sm font-semibold uppercase tracking-wide text-vortx-white">
-                          {method.label}
-                        </p>
-                        <p className="text-xs text-vortx-gray mt-0.5">{method.sub}</p>
+                        <p className="text-sm font-medium text-ink">{method.label}</p>
+                        <p className="text-xs text-ink-secondary mt-0.5">{method.sub}</p>
                       </div>
                     </button>
                   );
@@ -481,23 +479,23 @@ export default function CheckoutPage() {
               </div>
 
               {paymentMethod !== 'cod' && (
-                <div className="flex items-center gap-2.5 text-xs text-vortx-gray p-3.5 bg-vortx-black/60 border border-vortx-white/10">
+                <div className="flex items-center gap-2.5 text-xs text-ink-secondary p-3.5 rounded-lg bg-canvas border border-hairline">
                   <ShieldCheck className="w-4 h-4 text-vortx-success flex-shrink-0" />
                   <span>
-                    Encrypted end-to-end via Razorpay. Your card or UPI details are never stored on VORTX servers.
+                    Encrypted end-to-end via Razorpay. Your card or UPI details are never stored on
+                    VORTX servers.
                   </span>
                 </div>
               )}
             </section>
           </div>
 
+          {/* RIGHT: ORDER SUMMARY */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="p-6 sm:p-8 border border-vortx-white/12 bg-vortx-dark/60 space-y-6">
-              <div className="flex items-center justify-between border-b border-vortx-white/10 pb-4">
-                <h2 className="font-display text-lg font-extrabold tracking-wide uppercase text-vortx-white">
-                  Order Summary
-                </h2>
-                <span className="font-mono text-xs text-vortx-gray">
+            <div className="p-6 sm:p-8 rounded-xl border border-hairline bg-surface space-y-6">
+              <div className="flex items-center justify-between border-b border-hairline pb-4">
+                <h2 className="text-base sm:text-lg font-semibold text-ink">Order Summary</h2>
+                <span className="text-xs text-ink-secondary tabular-nums">
                   {cart.reduce((s, i) => s + i.quantity, 0)} items
                 </span>
               </div>
@@ -505,43 +503,41 @@ export default function CheckoutPage() {
               <div className="max-h-72 overflow-y-auto space-y-3.5 pr-1">
                 {cart.map((item) => (
                   <div key={item.variantId} className="flex gap-3.5 items-center">
-                    <div className="relative w-14 h-18 bg-vortx-gray-dark border border-vortx-white/10 flex-shrink-0 overflow-hidden">
+                    <div className="relative w-14 h-18 rounded-md bg-muted flex-shrink-0 overflow-hidden">
                       {item.image && (
                         <Image
                           src={item.image}
                           alt={item.name}
                           fill
                           sizes="56px"
-                          className="object-cover"
+                          className="object-cover object-top"
                         />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-sans text-xs sm:text-sm font-semibold text-vortx-white uppercase truncate">
-                        {item.name}
-                      </p>
-                      <p className="font-mono text-2xs text-vortx-gray mt-0.5 uppercase">
+                      <p className="text-sm font-medium text-ink truncate">{item.name}</p>
+                      <p className="text-xs text-ink-secondary mt-0.5">
                         {item.color} · {item.size} × {item.quantity}
                       </p>
                     </div>
-                    <span className="font-mono text-sm font-semibold text-vortx-white whitespace-nowrap">
+                    <span className="text-sm font-medium text-ink tabular-nums whitespace-nowrap">
                       {formatPrice(item.price * item.quantity)}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t border-vortx-white/10 pt-4">
+              <div className="border-t border-hairline pt-4">
                 {couponCode ? (
-                  <div className="flex items-center justify-between text-xs border border-vortx-success/30 bg-vortx-success/10 px-3 py-2.5">
-                    <span className="font-mono text-vortx-white font-semibold flex items-center gap-1.5">
+                  <div className="flex items-center justify-between text-xs rounded-lg border border-vortx-success/25 bg-vortx-success/8 px-3.5 py-2.5">
+                    <span className="text-ink font-medium flex items-center gap-1.5">
                       <Tag className="w-3.5 h-3.5 text-vortx-success" />
-                      {couponCode} (-{discountPercent}%)
+                      {couponCode} ({discountPercent}% off)
                     </span>
                     <button
                       type="button"
                       onClick={removeCoupon}
-                      className="font-mono text-2xs uppercase text-vortx-gray hover:text-vortx-white underline"
+                      className="text-xs text-ink-secondary hover:text-ink underline underline-offset-2"
                     >
                       Remove
                     </button>
@@ -556,52 +552,50 @@ export default function CheckoutPage() {
                           setCouponInput(e.target.value);
                           setCouponError('');
                         }}
-                        placeholder="PROMO CODE (WELCOME10)"
+                        placeholder="Promo code (e.g. WELCOME10)"
                         aria-label="Promo code"
-                        className="flex-1 h-10 px-3 bg-vortx-black border border-vortx-white/20 text-xs font-mono text-vortx-white focus:outline-none focus:border-vortx-white uppercase placeholder:text-vortx-gray/55"
+                        className="flex-1 h-10 px-3.5 rounded-lg bg-canvas border border-hairline text-xs text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/65"
                       />
                       <Button
                         type="submit"
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         loading={applyingCoupon}
-                        className="h-10"
+                        className="h-10 rounded-lg"
                       >
                         Apply
                       </Button>
                     </div>
-                    {couponError && (
-                      <p className="text-2xs text-vortx-red font-medium">{couponError}</p>
-                    )}
+                    {couponError && <p className="text-xs text-accent">{couponError}</p>}
                   </form>
                 )}
               </div>
 
-              <div className="border-t border-vortx-white/10 pt-4 space-y-2.5 text-sm text-vortx-gray">
+              <div className="border-t border-hairline pt-4 space-y-2.5 text-sm text-ink-secondary tabular-nums">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-mono text-vortx-white">{formatPrice(subtotal)}</span>
+                  <span className="text-ink">{formatPrice(subtotal)}</span>
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-vortx-success">
                     <span>Discount ({discountPercent}%)</span>
-                    <span className="font-mono">-{formatPrice(discount)}</span>
+                    <span>-{formatPrice(discount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="font-mono text-vortx-white">
-                    {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                  <span className="text-ink">
+                    {shipping === 0 ? 'Free' : formatPrice(shipping)}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline border-t border-vortx-white/10 pt-3.5 text-base font-bold text-vortx-white">
-                  <span className="font-display uppercase tracking-wider">Total Due</span>
-                  <span className="font-mono text-xl">{formatPrice(total)}</span>
+                <div className="flex justify-between items-baseline border-t border-hairline pt-3.5 text-base font-semibold text-ink">
+                  <span>Total</span>
+                  <span className="text-lg">{formatPrice(total)}</span>
                 </div>
               </div>
 
               {checkoutError && (
-                <p className="text-xs font-medium text-vortx-red bg-vortx-red/10 border border-vortx-red/25 p-3.5 leading-relaxed">
+                <p className="text-xs text-accent bg-accent/8 border border-accent/20 rounded-lg p-3.5 leading-relaxed">
                   {checkoutError}
                 </p>
               )}
@@ -637,12 +631,10 @@ export default function CheckoutPage() {
       >
         <form
           onSubmit={handleAddNewAddress}
-          className="w-full max-w-lg bg-vortx-dark border border-vortx-white/15 p-6 sm:p-8 elevated space-y-5"
+          className="w-full max-w-lg rounded-xl bg-surface border border-hairline p-6 sm:p-8 elevated space-y-5"
         >
-          <div className="flex justify-between items-center border-b border-vortx-white/10 pb-4">
-            <h3 className="font-display text-lg font-extrabold tracking-wide text-vortx-white uppercase">
-              Add Delivery Address
-            </h3>
+          <div className="flex justify-between items-center border-b border-hairline pb-4">
+            <h3 className="text-lg font-semibold text-ink">Add Delivery Address</h3>
             <button
               type="button"
               onClick={() => {
@@ -650,7 +642,7 @@ export default function CheckoutPage() {
                 setAddressError('');
               }}
               aria-label="Close modal"
-              className="p-1 text-vortx-gray hover:text-vortx-white transition"
+              className="p-1 rounded-md text-ink-secondary hover:text-ink hover:bg-muted transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -660,7 +652,7 @@ export default function CheckoutPage() {
             <div>
               <label
                 htmlFor="addr-type"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 Address Type
               </label>
@@ -668,7 +660,7 @@ export default function CheckoutPage() {
                 id="addr-type"
                 value={type}
                 onChange={(e) => setType(e.target.value as 'shipping' | 'billing')}
-                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white"
+                className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45"
               >
                 <option value="shipping">Shipping</option>
                 <option value="billing">Billing</option>
@@ -677,7 +669,7 @@ export default function CheckoutPage() {
             <div>
               <label
                 htmlFor="addr-phone"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 10-Digit Phone
               </label>
@@ -688,7 +680,7 @@ export default function CheckoutPage() {
                 maxLength={10}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                 placeholder="9876543210"
-                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm tabular-nums text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                 required
               />
             </div>
@@ -697,7 +689,7 @@ export default function CheckoutPage() {
           <div>
             <label
               htmlFor="addr-line1"
-              className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              className="block text-xs font-medium text-ink-secondary mb-1.5"
             >
               Address Line 1
             </label>
@@ -707,7 +699,7 @@ export default function CheckoutPage() {
               value={addressLine1}
               onChange={(e) => setAddressLine1(e.target.value)}
               placeholder="House / Flat No., Building, Street"
-              className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+              className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
               required
             />
           </div>
@@ -715,7 +707,7 @@ export default function CheckoutPage() {
           <div>
             <label
               htmlFor="addr-line2"
-              className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+              className="block text-xs font-medium text-ink-secondary mb-1.5"
             >
               Address Line 2 (Optional)
             </label>
@@ -725,7 +717,7 @@ export default function CheckoutPage() {
               value={addressLine2}
               onChange={(e) => setAddressLine2(e.target.value)}
               placeholder="Locality, Area, Landmark"
-              className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+              className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
             />
           </div>
 
@@ -733,7 +725,7 @@ export default function CheckoutPage() {
             <div>
               <label
                 htmlFor="addr-city"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 City
               </label>
@@ -743,14 +735,14 @@ export default function CheckoutPage() {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="City"
-                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                 required
               />
             </div>
             <div>
               <label
                 htmlFor="addr-state"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 State
               </label>
@@ -760,14 +752,14 @@ export default function CheckoutPage() {
                 value={state}
                 onChange={(e) => setState(e.target.value)}
                 placeholder="State"
-                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                 required
               />
             </div>
             <div>
               <label
                 htmlFor="addr-postal"
-                className="block font-mono text-2xs font-semibold uppercase tracking-widest text-vortx-gray mb-1.5"
+                className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
                 Pincode
               </label>
@@ -778,14 +770,14 @@ export default function CheckoutPage() {
                 maxLength={6}
                 onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
                 placeholder="400001"
-                className="w-full h-11 bg-vortx-black border border-vortx-white/20 px-3.5 text-sm font-mono text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/40"
+                className="w-full h-11 rounded-lg bg-canvas border border-hairline px-3.5 text-sm tabular-nums text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/60"
                 required
               />
             </div>
           </div>
 
           {addressError && (
-            <p className="text-xs font-medium text-vortx-red bg-vortx-red/10 border border-vortx-red/25 p-3">
+            <p className="text-xs text-accent bg-accent/8 border border-accent/20 rounded-lg p-3">
               {addressError}
             </p>
           )}

@@ -18,26 +18,24 @@ export function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-vortx-black min-h-screen text-vortx-white pb-20">
-      <section className="border-b border-vortx-white/10 bg-vortx-dark/40 py-12 sm:py-16">
-        <div className="vortx-container max-w-5xl space-y-2.5">
-          <p className="font-mono text-2xs uppercase tracking-[0.22em] text-vortx-gray">
-            VORTX Policies &amp; Legal
+    <div className="bg-canvas min-h-screen text-ink pb-20">
+      <section className="border-b border-hairline bg-surface py-12 sm:py-16">
+        <div className="vortx-container max-w-5xl space-y-2">
+          <p className="text-xs font-medium tracking-[0.08em] uppercase text-ink-secondary">
+            Policies &amp; Legal
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight uppercase text-vortx-white">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-ink">
             {title}
           </h1>
-          <p className="font-mono text-xs text-vortx-gray uppercase">
-            Last Updated: {updated}
-          </p>
+          <p className="text-xs text-ink-secondary">Last updated: {updated}</p>
         </div>
       </section>
 
       <div className="vortx-container max-w-5xl pt-10 sm:pt-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <aside className="lg:col-span-3">
-            <nav aria-label="Policies" className="lg:sticky lg:top-28 space-y-1">
-              <p className="font-mono text-3xs uppercase tracking-[0.2em] text-vortx-gray mb-3">
+            <nav aria-label="Policies" className="lg:sticky lg:top-24 space-y-1">
+              <p className="text-xs font-medium text-ink-secondary mb-3 px-3">
                 All Policies
               </p>
               {POLICY_LINKS.map((item) => {
@@ -46,10 +44,10 @@ export function LegalPage({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`block py-2.5 pl-3 border-l-2 text-xs font-medium tracking-wide transition ${
+                    className={`block py-2 px-3 rounded-md text-sm transition-colors ${
                       isCurrent
-                        ? 'border-vortx-red text-vortx-white font-semibold bg-vortx-white/5'
-                        : 'border-vortx-white/10 text-vortx-gray hover:text-vortx-white hover:border-vortx-white/30'
+                        ? 'bg-muted text-ink font-medium'
+                        : 'text-ink-secondary hover:text-ink hover:bg-muted/50'
                     }`}
                   >
                     {item.label}
@@ -59,7 +57,7 @@ export function LegalPage({
             </nav>
           </aside>
 
-          <article className="lg:col-span-9 space-y-8 text-sm sm:text-base leading-relaxed text-vortx-gray [&_section]:space-y-3 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-extrabold [&_h2]:tracking-wide [&_h2]:text-vortx-white [&_h2]:uppercase [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:text-vortx-white [&_a]:underline [&_a]:underline-offset-4">
+          <article className="lg:col-span-9 space-y-8 text-sm sm:text-[15px] leading-relaxed text-ink-secondary [&_section]:space-y-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4">
             {children}
           </article>
         </div>

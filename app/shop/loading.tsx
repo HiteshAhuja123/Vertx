@@ -3,13 +3,13 @@ import { ProductGridSkeleton } from '@/components/ProductSkeleton';
 
 export default function ShopLoading() {
   return (
-    <div className="bg-vortx-black min-h-screen text-vortx-white py-12" aria-busy="true">
+    <div className="bg-canvas min-h-screen text-ink py-12" aria-busy="true">
       <div className="vortx-container space-y-10">
-        <div className="space-y-3 border-b border-vortx-white/10 pb-8">
-          <div className="h-3 w-36 bg-vortx-white/10 animate-shimmer" />
-          <div className="h-10 w-72 bg-vortx-white/15 animate-shimmer" />
+        <div className="space-y-3 border-b border-hairline pb-8">
+          <div className="h-9 w-56 rounded-md bg-muted animate-shimmer" />
+          <div className="h-4 w-80 rounded bg-muted animate-shimmer" />
         </div>
-        <ProductGridSkeleton count={6} columns={3} />
+        <ProductGridSkeleton count={6} />
       </div>
     </div>
   );

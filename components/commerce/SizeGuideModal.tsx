@@ -22,55 +22,46 @@ export function SizeGuideModal({
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div className="w-full max-w-xl bg-vortx-dark border border-vortx-white/15 p-6 sm:p-8 elevated">
-        <div className="flex justify-between items-start gap-4 border-b border-vortx-white/10 pb-5 mb-5">
+      <div className="w-full max-w-xl rounded-xl bg-surface border border-hairline p-6 sm:p-8 elevated">
+        <div className="flex justify-between items-start gap-4 border-b border-hairline pb-4 mb-5">
           <div>
-            <p className="font-mono text-3xs tracking-[0.2em] text-vortx-gray uppercase mb-1">
-              Garment Spec Sheet
-            </p>
-            <h3 className="font-display text-lg sm:text-xl font-extrabold tracking-wide text-vortx-white uppercase">
-              {chart.title}
-            </h3>
-            <p className="text-xs text-vortx-gray font-mono mt-1">{chart.subtitle}</p>
+            <p className="text-xs font-medium text-ink-secondary mb-1">Garment Measurements</p>
+            <h3 className="text-lg sm:text-xl font-semibold text-ink">{chart.title}</h3>
+            <p className="text-xs text-ink-secondary mt-0.5">{chart.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close size guide"
-            className="p-1.5 text-vortx-gray hover:text-vortx-white hover:bg-vortx-white/10 transition"
+            className="p-1.5 rounded-md text-ink-secondary hover:text-ink hover:bg-muted transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-center text-xs font-mono">
+          <table className="w-full text-center text-xs tabular-nums">
             <thead>
-              <tr className="border-b border-vortx-white/15 text-vortx-gray uppercase">
+              <tr className="border-b border-hairline text-ink-secondary">
                 {chart.columns.map((col, idx) => (
                   <th
                     key={col}
-                    className={`py-3 px-2.5 font-semibold tracking-wider ${idx === 0 ? 'text-left' : ''
-                      }`}
+                    className={`py-3 px-2.5 font-medium ${idx === 0 ? 'text-left' : ''}`}
                   >
                     {col}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-vortx-white/8">
+            <tbody className="divide-y divide-hairline/70">
               {chart.rows.map((row, rowIdx) => (
-                <tr
-                  key={String(row[0])}
-                  className={rowIdx % 2 === 1 ? 'bg-vortx-white/[0.03]' : ''}
-                >
+                <tr key={String(row[0])} className={rowIdx % 2 === 1 ? 'bg-canvas/70' : ''}>
                   {row.map((cell, colIdx) => (
                     <td
                       key={colIdx}
-                      className={`py-3 px-2.5 ${colIdx === 0
-                        ? 'font-bold text-left text-vortx-white'
-                        : 'text-vortx-white/85'
-                        }`}
+                      className={`py-3 px-2.5 ${
+                        colIdx === 0 ? 'font-semibold text-left text-ink' : 'text-ink-secondary'
+                      }`}
                     >
                       {cell}
                     </td>
@@ -81,8 +72,8 @@ export function SizeGuideModal({
           </table>
         </div>
 
-        <div className="mt-5 p-4 bg-vortx-black/60 border border-vortx-white/10 flex items-start gap-3 text-xs text-vortx-gray leading-relaxed">
-          <Info className="w-4 h-4 text-vortx-white flex-shrink-0 mt-0.5" />
+        <div className="mt-5 p-4 rounded-lg bg-canvas border border-hairline flex items-start gap-3 text-xs text-ink-secondary leading-relaxed">
+          <Info className="w-4 h-4 text-ink flex-shrink-0 mt-0.5" />
           <p>{chart.note}</p>
         </div>
       </div>

@@ -1,18 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-worksans), 'Work Sans', system-ui, sans-serif;
-  --font-display: var(--font-archivo), 'Archivo', system-ui, sans-serif;
-  --font-mono: var(--font-plexmono), 'IBM Plex Mono', ui-monospace, monospace;
+  /* Single unified typeface: Work Sans (self-hosted variable 100-900) */
+  --font-sans: 'Work Sans', 'Work Sans Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Work Sans', 'Work Sans Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Work Sans', 'Work Sans Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --spacing: 4px;
 
-  /* Editorial micro type scale — minimum 10px/11px for legibility on mobile & desktop */
-  --text-2xs: 0.6875rem;
+  /* Micro type scale */
+  --text-2xs: 0.75rem;
   --text-2xs--line-height: 1.4;
-  --text-3xs: 0.625rem;
+  --text-3xs: 0.6875rem;
   --text-3xs--line-height: 1.35;
 
-  /* Core semantic palette */
+  /* Quiet Performance semantic tokens */
+  --color-canvas: var(--vortx-black);
+  --color-surface: var(--vortx-dark);
+  --color-muted: var(--vortx-gray-dark);
+  --color-ink: var(--vortx-white);
+  --color-ink-secondary: var(--vortx-gray);
+  --color-hairline: var(--vortx-gray-light);
+  --color-accent: var(--vortx-red);
+
+  /* Core semantic palette (mapped for universal component compatibility) */
   --color-vortx-black: var(--vortx-black);
   --color-vortx-dark: var(--vortx-dark);
   --color-vortx-gray-dark: var(--vortx-gray-dark);
@@ -24,39 +34,39 @@
 }
 
 :root {
-  /* VORTX Performance Editorial — Obsidian Dark Default */
-  --vortx-black: #09090b;
-  --vortx-dark: #111114;
-  --vortx-gray-dark: #18181c;
-  --vortx-gray: #94949e;
-  --vortx-gray-light: #27272d;
-  --vortx-white: #f5f5f7;
-  /* Signal — aligned with the VORTX red brand mark; reserved for sales, active accents, errors */
-  --vortx-red: #e11d2e;
-  --vortx-success: #22c55e;
-  --background: #09090b;
-  --foreground: #f5f5f7;
-  color-scheme: dark;
-}
+  /* VORTX — Quiet Performance (Warm Editorial Light Default) */
+  --vortx-black: #F8F7F4;       /* Warm off-white canvas */
+  --vortx-dark: #FFFFFF;        /* Pure white elevated surface */
+  --vortx-gray-dark: #F0EFEB;   /* Muted warm stone surface / media backdrop */
+  --vortx-gray: #77736E;        /* Secondary warm stone text */
+  --vortx-gray-light: #EAE8E3;  /* Subtle hairline border */
+  --vortx-white: #202020;       /* Primary charcoal ink */
+  --vortx-red: #C81E2B;         /* Restrained VORTX crimson accent */
+  --vortx-success: #1F7A4C;     /* Calm forest green */
 
-[data-theme="light"],
-.light {
-  /* VORTX Performance Editorial — Crisp Alabaster Light */
-  --vortx-black: #f7f6f2;
-  --vortx-dark: #ffffff;
-  --vortx-gray-dark: #eceae3;
-  --vortx-gray: #5c5b57;
-  --vortx-gray-light: #d8d5cc;
-  --vortx-white: #0d0d0f;
-  --vortx-red: #c81424;
-  --vortx-success: #15803d;
-  --background: #f7f6f2;
-  --foreground: #0d0d0f;
+  --background: #F8F7F4;
+  --foreground: #202020;
   color-scheme: light;
 }
 
-@layer base {
+[data-theme="dark"],
+.dark {
+  /* Optional dark palette preserving exact semantic contrast */
+  --vortx-black: #121211;
+  --vortx-dark: #1A1A18;
+  --vortx-gray-dark: #232320;
+  --vortx-gray: #9E9A93;
+  --vortx-gray-light: #2E2D29;
+  --vortx-white: #F5F4F0;
+  --vortx-red: #DC2638;
+  --vortx-success: #2EA067;
 
+  --background: #121211;
+  --foreground: #F5F4F0;
+  color-scheme: dark;
+}
+
+@layer base {
   *,
   ::before,
   ::after {
@@ -69,8 +79,8 @@
   }
 
   ::selection {
-    background-color: var(--vortx-red);
-    color: #ffffff;
+    background-color: #202020;
+    color: #F8F7F4;
   }
 
   :focus-visible {
@@ -92,16 +102,16 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Editorial container rhythm */
+/* Single unified container width & responsive margins */
 .vortx-container {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1320px;
   margin-left: auto;
   margin-right: auto;
   padding-left: 1rem;
@@ -125,7 +135,7 @@ body {
 .catalog-filters {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 28px;
 }
 
 .catalog-filter-group {
@@ -133,7 +143,7 @@ body {
   flex-direction: column;
 }
 
-/* Subtle architectural scrollbar */
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -144,11 +154,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--vortx-gray-light);
+  background: #D8D5CE;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--vortx-gray);
+  background: #B8B4AC;
 }
 
 .no-scrollbar {
@@ -163,7 +174,6 @@ body {
   0% {
     background-position: -200% 0;
   }
-
   100% {
     background-position: 200% 0;
   }
@@ -172,24 +182,18 @@ body {
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--vortx-white) 4%, transparent) 0%,
-    color-mix(in srgb, var(--vortx-white) 12%, transparent) 50%,
-    color-mix(in srgb, var(--vortx-white) 4%, transparent) 100%
+    #F0EFEB 0%,
+    #E7E5DF 50%,
+    #F0EFEB 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite ease-in-out;
 }
 
-.glassmorphism {
-  background: color-mix(in srgb, var(--vortx-dark) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid color-mix(in srgb, var(--vortx-white) 12%, transparent);
+.elevated {
+  box-shadow: 0 20px 50px -16px rgba(32, 32, 32, 0.14);
 }
 
-.elevated {
-  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.65);
-}
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;

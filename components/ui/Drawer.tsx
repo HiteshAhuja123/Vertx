@@ -51,21 +51,23 @@ export function Drawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-xs"
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 bg-[#202020]/35 backdrop-blur-[2px]"
             onClick={onClose}
           />
           <div
-            className={`absolute inset-y-0 ${side === 'right' ? 'right-0 pl-8 sm:pl-12' : 'left-0 pr-8 sm:pr-12'
-              } max-w-full flex`}
+            className={`absolute inset-y-0 ${
+              side === 'right' ? 'right-0 pl-8 sm:pl-12' : 'left-0 pr-8 sm:pr-12'
+            } max-w-full flex`}
           >
             <motion.div
               initial={{ x: slideX }}
               animate={{ x: 0 }}
               exit={{ x: slideX }}
-              transition={{ duration: 0.32, ease: VORTX_EASE }}
-              className={`h-full bg-vortx-dark ${side === 'right' ? 'border-l' : 'border-r'
-                } border-vortx-white/15 flex flex-col elevated ${widthClassName}`}
+              transition={{ duration: 0.28, ease: VORTX_EASE }}
+              className={`h-full bg-surface ${
+                side === 'right' ? 'border-l' : 'border-r'
+              } border-hairline flex flex-col elevated ${widthClassName}`}
             >
               {children}
             </motion.div>

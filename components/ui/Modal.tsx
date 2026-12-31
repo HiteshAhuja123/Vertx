@@ -16,7 +16,7 @@ export function Modal({
   open,
   onClose,
   children,
-  backdropClassName = 'bg-black/75 backdrop-blur-xs',
+  backdropClassName = 'bg-[#202020]/40 backdrop-blur-[2px]',
   dismissible = true,
 }: ModalProps) {
   useEffect(() => {
@@ -46,15 +46,15 @@ export function Modal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18 }}
             className={`fixed inset-0 ${backdropClassName}`}
             onClick={dismissible ? onClose : undefined}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 10 }}
+            initial={{ opacity: 0, scale: 0.98, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.24, ease: VORTX_EASE }}
+            exit={{ opacity: 0, scale: 0.98, y: 6 }}
+            transition={{ duration: 0.22, ease: VORTX_EASE }}
             className="relative z-10 w-full flex justify-center my-auto"
           >
             {children}

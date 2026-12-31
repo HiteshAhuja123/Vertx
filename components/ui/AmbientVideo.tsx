@@ -118,9 +118,9 @@ export function AmbientVideo({
           type="button"
           onClick={togglePlayback}
           aria-label={isPlaying ? 'Pause video' : 'Play video'}
-          className="absolute top-3.5 right-3.5 z-20 w-9 h-9 bg-black/65 backdrop-blur-xs border border-white/25 text-white hover:bg-white hover:text-black flex items-center justify-center transition"
+          className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-md bg-white/90 backdrop-blur-xs text-[#202020] hover:bg-white flex items-center justify-center transition shadow-xs"
         >
-          {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
         </button>
       )}
     </div>

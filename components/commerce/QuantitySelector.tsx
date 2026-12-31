@@ -21,24 +21,24 @@ export function QuantitySelector({
   className = '',
 }: QuantitySelectorProps) {
   const heightClass = size === 'sm' ? 'h-9' : 'h-12';
-  const btnWidth = size === 'sm' ? 'w-9' : 'w-11';
-  const valWidth = size === 'sm' ? 'w-8 text-xs' : 'w-10 text-sm';
+  const btnWidth = size === 'sm' ? 'w-8' : 'w-10';
+  const valWidth = size === 'sm' ? 'w-8 text-xs' : 'w-9 text-sm';
 
   return (
     <div
-      className={`inline-flex items-center border border-vortx-white/20 bg-vortx-black/50 ${heightClass} ${className}`}
+      className={`inline-flex items-center rounded-lg border border-hairline bg-surface overflow-hidden ${heightClass} ${className}`}
     >
       <button
         type="button"
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
         aria-label="Decrease quantity"
-        className={`${btnWidth} h-full flex items-center justify-center text-vortx-gray hover:text-vortx-white hover:bg-vortx-white/8 transition disabled:opacity-30`}
+        className={`${btnWidth} h-full flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-muted/70 transition-colors disabled:opacity-30`}
       >
         <Minus className="w-3.5 h-3.5" />
       </button>
       <span
-        className={`${valWidth} h-full flex items-center justify-center font-mono font-semibold text-vortx-white select-none`}
+        className={`${valWidth} h-full flex items-center justify-center font-medium tabular-nums text-ink select-none`}
       >
         {value}
       </span>
@@ -47,7 +47,7 @@ export function QuantitySelector({
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
         aria-label="Increase quantity"
-        className={`${btnWidth} h-full flex items-center justify-center text-vortx-gray hover:text-vortx-white hover:bg-vortx-white/8 transition disabled:opacity-30`}
+        className={`${btnWidth} h-full flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-muted/70 transition-colors disabled:opacity-30`}
       >
         <Plus className="w-3.5 h-3.5" />
       </button>
