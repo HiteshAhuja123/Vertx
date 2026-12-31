@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useStore } from './StoreContext';
-import { ArrowRight, Instagram, Phone, Mail, Clock } from 'lucide-react';
+import { ArrowRight, Instagram, Phone, Mail, Clock, MapPin } from 'lucide-react';
+import { BUSINESS } from '@/lib/business';
 import { Logo } from '@/components/ui/Logo';
 import { CreatorCredit } from '@/components/ui/CreatorCredit';
 
@@ -74,7 +75,7 @@ export default function Footer() {
               <a href="https://instagram.com" className="w-8 h-8 rounded-full border border-vortx-white/20 flex items-center justify-center hover:bg-vortx-white hover:text-vortx-black hover:border-vortx-white transition duration-300">
                 <Instagram className="w-3.5 h-3.5" />
               </a>
-              <a href="mailto:support@vortx.fit" className="w-8 h-8 rounded-full border border-vortx-white/20 flex items-center justify-center hover:bg-vortx-white hover:text-vortx-black hover:border-vortx-white transition duration-300">
+              <a href={`mailto:${BUSINESS.supportEmail}`} className="w-8 h-8 rounded-full border border-vortx-white/20 flex items-center justify-center hover:bg-vortx-white hover:text-vortx-black hover:border-vortx-white transition duration-300">
                 <Mail className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -145,10 +146,16 @@ export default function Footer() {
 
         {/* Brand statement / Hours info / Copyright */}
         <div className="border-t border-vortx-white/10 pt-8 sm:pt-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-          <div className="flex flex-wrap gap-x-5 sm:gap-x-8 gap-y-3 text-xs text-vortx-gray font-mono font-medium">
-            <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-vortx-white" /> SUPPORT: MON-SAT, 9AM-6PM</span>
-            <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-vortx-white" /> +91 99999 99999</span>
-            <span className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-vortx-white" /> GEAR@VORTX.FIT</span>
+          <div className="space-y-3 text-xs text-vortx-gray font-mono font-medium max-w-xl">
+            <div className="flex flex-wrap gap-x-5 sm:gap-x-8 gap-y-2.5">
+              <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-vortx-white flex-shrink-0" /> SUPPORT: MON–SAT, 9AM–6PM</span>
+              <a href="tel:+917498911906" className="flex items-center gap-1.5 hover:text-vortx-white transition"><Phone className="w-3.5 h-3.5 text-vortx-white flex-shrink-0" /> {BUSINESS.supportPhone}</a>
+              <a href={`mailto:${BUSINESS.supportEmail}`} className="flex items-center gap-1.5 hover:text-vortx-white transition"><Mail className="w-3.5 h-3.5 text-vortx-white flex-shrink-0" /> {BUSINESS.supportEmail}</a>
+            </div>
+            <p className="flex items-start gap-1.5 text-2xs leading-relaxed">
+              <MapPin className="w-3.5 h-3.5 text-vortx-white flex-shrink-0 mt-0.5" />
+              <span>{BUSINESS.address}</span>
+            </p>
           </div>
 
           <div className="flex flex-col md:items-end gap-3 text-xs text-vortx-gray font-medium w-full md:w-auto">

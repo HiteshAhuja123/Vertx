@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Send, Instagram, Smartphone, Mail, Clock, HelpCircle, ChevronDown } from 'lucide-react';
+import { Send, Instagram, Smartphone, Mail, Clock, HelpCircle, ChevronDown, MapPin } from 'lucide-react';
+import { BUSINESS } from '@/lib/business';
 
 export default function AboutPage() {
   const [name, setName] = useState('');
@@ -134,7 +135,7 @@ export default function AboutPage() {
                   </div>
                   <div>
                     <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Email support</span>
-                    <span className="font-mono text-sm">support@vortx.fit</span>
+                    <a href={`mailto:${BUSINESS.supportEmail}`} className="font-mono text-sm hover:text-vortx-white transition">{BUSINESS.supportEmail}</a>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -142,8 +143,17 @@ export default function AboutPage() {
                     <Smartphone className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">WhatsApp</span>
-                    <span className="font-mono text-sm">+91 99999 99999</span>
+                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Phone / WhatsApp</span>
+                    <span className="font-mono text-sm">{BUSINESS.supportPhone}</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 border border-vortx-white/10 flex items-center justify-center text-vortx-white flex-shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-sans font-bold text-vortx-white block mb-1 uppercase tracking-wide">Address</span>
+                    <span className="font-mono text-sm leading-relaxed block">{BUSINESS.address}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">

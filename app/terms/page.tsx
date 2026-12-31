@@ -39,7 +39,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Liability and governing law</h2>
-        <p>To the extent permitted by law, our liability is limited to the value of the order concerned. These terms are governed by the laws of India, and courts at [CITY] have jurisdiction.</p>
+        <p>To the extent permitted by law, our liability is limited to the value of the order concerned. These terms are governed by the laws of India, and courts at Kalyan, Maharashtra have jurisdiction.</p>
       </section>
       <section>
         <h2>Contact</h2>
