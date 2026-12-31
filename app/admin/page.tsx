@@ -48,7 +48,7 @@ export default function AdminDashboard() {
   const [pBadge, setPBadge] = useState('NEW DROP');
   const [pCategory, setPCategory] = useState('tops');
   const [pGender, setPGender] = useState('men');
-  const [pSizes, setPSizes] = useState<string[]>(['S', 'M', 'L', 'XL']);
+  const [pSizes, setPSizes] = useState<string[]>(['S', 'M', 'L', 'XL', '2XL']);
   const [pColors, setPColors] = useState<string[]>(['Black']);
   const [pStock, setPStock] = useState(20);
   const [pImageInput, setPImageInput] = useState('');

@@ -128,7 +128,7 @@ function ShopContent() {
               <div className="catalog-filter-group">
                 <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">CATEGORY</h4>
                 <div className="space-y-1">
-                  {['all', 'tops', 'bottoms', 'outerwear'].map((cat) => (
+                  {['all', 'tops', 'bottoms', 'cut-sleeves'].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
@@ -263,7 +263,7 @@ function ShopContent() {
               <div className="catalog-filter-group">
                 <h4 className="font-sans text-xs font-bold tracking-wider text-vortx-white mb-4 uppercase">CATEGORY</h4>
                 <div className="space-y-1">
-                  {['all', 'tops', 'bottoms', 'outerwear'].map((cat) => (
+                  {['all', 'tops', 'bottoms', 'cut-sleeves'].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => {

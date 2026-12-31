@@ -29,10 +29,18 @@ interface MockProfile {
   created_at: string;
 }
 
+function inferProductCategory(name: string, slug: string): string {
+  const s = `${name} ${slug}`.toLowerCase();
+  if (s.includes('jogger') || s.includes('short') || s.includes('legging') || s.includes('pant')) return 'bottoms';
+  if (s.includes('cut-sleeve') || s.includes('cut sleeve') || s.includes('tank') || s.includes('sleeveless')) return 'cut-sleeves';
+  return 'tops';
+}
+
 interface MockProduct {
   id: string;
   name: string;
   slug: string;
+  category?: string;
   description: string;
   price: number;
   mrp?: number;
@@ -137,111 +145,108 @@ class MockDatabase {
     const defaultProducts: MockProduct[] = [
       {
         id: 'p1',
-        name: "Hybrid Compression Shell",
-        slug: "hybrid-compression-shell",
-        description: "Engineered for the hybrid athlete who lives between the weight room and the track. The Hybrid Compression Shell delivers elite muscle support, sweat-wicking performance, and a silhouette that moves like a second skin.",
-        price: 5499,
-        mrp: 6999,
-        discount_percent: 21,
+        name: "VORTX Oversized Tee",
+        slug: "vortx-oversized-tee",
+        description: "Heavyweight dropped-shoulder oversized tee engineered for training and off-duty wear. Available in Crimson with our signature back graphic and Jet Black with the neon VORTX chest mark.",
+        price: 1499,
+        mrp: 1999,
+        discount_percent: 25,
         badge: "NEW DROP",
         is_in_stock: true,
-        pre_order_available: true,
-        pre_order_date: "2026-08-15T00:00:00.000Z",
+        pre_order_available: false,
         created_at: new Date().toISOString(),
         images: [
-          "/products/hybrid-compression-shell.png"
+          "/images/products/oversized-tee-crimson-1.jpg",
+          "/images/products/oversized-tee-crimson-2.jpg",
+          "/images/products/oversized-tee-crimson-3.jpg",
+          "/images/products/oversized-tee-crimson-4.jpg",
+          "/images/products/oversized-tee-crimson-5.jpg",
+          "/images/products/oversized-tee-black-1.jpg",
+          "/images/products/oversized-tee-black-2.jpg",
+          "/images/products/oversized-tee-black-3.jpg",
+          "/images/products/oversized-tee-black-4.jpg"
         ],
         variants: [
-          { id: 'v1_m', size: 'M', color: 'Black', stock: 10, sku: 'VX-HYB-COMP-M-BLK' },
-          { id: 'v1_l', size: 'L', color: 'Black', stock: 15, sku: 'VX-HYB-COMP-L-BLK' },
-          { id: 'v1_xl', size: 'XL', color: 'Black', stock: 5, sku: 'VX-HYB-COMP-XL-BLK' }
+          { id: 'v1_s_c', size: 'S', color: 'Crimson', stock: 20, sku: 'VX-OST-S-CRM' },
+          { id: 'v1_m_c', size: 'M', color: 'Crimson', stock: 20, sku: 'VX-OST-M-CRM' },
+          { id: 'v1_l_c', size: 'L', color: 'Crimson', stock: 20, sku: 'VX-OST-L-CRM' },
+          { id: 'v1_xl_c', size: 'XL', color: 'Crimson', stock: 20, sku: 'VX-OST-XL-CRM' },
+          { id: 'v1_2xl_c', size: '2XL', color: 'Crimson', stock: 20, sku: 'VX-OST-2XL-CRM' },
+          { id: 'v1_s_b', size: 'S', color: 'Jet Black', stock: 20, sku: 'VX-OST-S-BLK' },
+          { id: 'v1_m_b', size: 'M', color: 'Jet Black', stock: 20, sku: 'VX-OST-M-BLK' },
+          { id: 'v1_l_b', size: 'L', color: 'Jet Black', stock: 20, sku: 'VX-OST-L-BLK' },
+          { id: 'v1_xl_b', size: 'XL', color: 'Jet Black', stock: 20, sku: 'VX-OST-XL-BLK' },
+          { id: 'v1_2xl_b', size: '2XL', color: 'Jet Black', stock: 20, sku: 'VX-OST-2XL-BLK' }
         ]
       },
       {
         id: 'p2',
-        name: "Phantom Joggers",
-        slug: "phantom-joggers",
-        description: "The Phantom Joggers redefine what training bottoms can be. Cut with a tailored taper and finished with brushed fleece that's cloud-soft from the first wear, these are built for the athlete who refuses to compromise.",
-        price: 4999,
-        mrp: 5999,
-        discount_percent: 16,
+        name: "VORTX Relaxed Joggers",
+        slug: "vortx-relaxed-joggers",
+        description: "Relaxed straight-leg training joggers with minimal VORTX thigh branding. Soft heavyweight fleece built for heavy sessions and recovery days alike.",
+        price: 2199,
+        mrp: 2799,
+        discount_percent: 21,
         badge: "BESTSELLER",
         is_in_stock: true,
         pre_order_available: false,
         created_at: new Date().toISOString(),
         images: [
-          "/products/phantom-joggers.png"
+          "/images/products/joggers-black-1.jpg",
+          "/images/products/joggers-black-2.jpg",
+          "/images/products/joggers-black-3.jpg",
+          "/images/products/joggers-sand-1.jpg",
+          "/images/products/joggers-sand-2.jpg",
+          "/images/products/joggers-sand-3.jpg"
         ],
         variants: [
-          { id: 'v2_m', size: 'M', color: 'Black', stock: 20, sku: 'VX-PHN-JOG-M-BLK' },
-          { id: 'v2_l', size: 'L', color: 'Black', stock: 25, sku: 'VX-PHN-JOG-L-BLK' }
+          { id: 'v2_s_b', size: 'S', color: 'Jet Black', stock: 20, sku: 'VX-JOG-S-BLK' },
+          { id: 'v2_m_b', size: 'M', color: 'Jet Black', stock: 20, sku: 'VX-JOG-M-BLK' },
+          { id: 'v2_l_b', size: 'L', color: 'Jet Black', stock: 20, sku: 'VX-JOG-L-BLK' },
+          { id: 'v2_xl_b', size: 'XL', color: 'Jet Black', stock: 20, sku: 'VX-JOG-XL-BLK' },
+          { id: 'v2_2xl_b', size: '2XL', color: 'Jet Black', stock: 20, sku: 'VX-JOG-2XL-BLK' },
+          { id: 'v2_s_s', size: 'S', color: 'Sand', stock: 20, sku: 'VX-JOG-S-SND' },
+          { id: 'v2_m_s', size: 'M', color: 'Sand', stock: 20, sku: 'VX-JOG-M-SND' },
+          { id: 'v2_l_s', size: 'L', color: 'Sand', stock: 20, sku: 'VX-JOG-L-SND' },
+          { id: 'v2_xl_s', size: 'XL', color: 'Sand', stock: 20, sku: 'VX-JOG-XL-SND' },
+          { id: 'v2_2xl_s', size: '2XL', color: 'Sand', stock: 20, sku: 'VX-JOG-2XL-SND' }
         ]
       },
       {
         id: 'p3',
-        name: "Apex Performance Tank",
-        slug: "apex-performance-tank",
-        description: "When intensity peaks, the Apex Performance Tank keeps you cool. Open-mesh panels channel airflow to your core, and zinc-oxide technology eliminates odor even in your hardest sessions.",
-        price: 3499,
-        is_in_stock: true,
-        pre_order_available: true,
-        pre_order_date: "2026-09-01T00:00:00.000Z",
-        created_at: new Date().toISOString(),
-        images: [
-          "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=800&q=90"
-        ],
-        variants: [
-          { id: 'v3_m', size: 'M', color: 'White', stock: 8, sku: 'VX-APX-TNK-M-WHT' },
-          { id: 'v3_l', size: 'L', color: 'White', stock: 12, sku: 'VX-APX-TNK-L-WHT' }
-        ]
-      },
-      {
-        id: 'p4',
-        name: "Shadow Leggings",
-        slug: "shadow-leggings",
-        description: "Sculpt. Support. Dominate. The Shadow Leggings feature our high-waist compression technology for a defined silhouette from every angle. Squat-proof, sweat-proof, and built to outlast your hardest sessions.",
-        price: 4499,
-        mrp: 5499,
-        discount_percent: 18,
-        badge: "BESTSELLER",
+        name: "VORTX Cut-Sleeve Tank",
+        slug: "vortx-cut-sleeve-tank",
+        description: "Athletic-fit cut-sleeve tank crafted for unrestricted shoulder mobility and breathable comfort during high-intensity training. Finished with subtle red Vortx chest script.",
+        price: 1199,
+        mrp: 1599,
+        discount_percent: 25,
+        badge: "NEW DROP",
         is_in_stock: true,
         pre_order_available: false,
         created_at: new Date().toISOString(),
         images: [
-          "https://images.unsplash.com/photo-1518310383802-640c2de311b2?w=800&q=90"
+          "/images/products/cut-sleeves-black-1.jpg",
+          "/images/products/cut-sleeves-black-2.jpg",
+          "/images/products/cut-sleeves-black-3.jpg",
+          "/images/products/cut-sleeves-black-4.jpg",
+          "/images/products/cut-sleeves-black-5.jpg"
         ],
         variants: [
-          { id: 'v4_s', size: 'S', color: 'Black', stock: 15, sku: 'VX-SHD-LEG-S-BLK' },
-          { id: 'v4_m', size: 'M', color: 'Black', stock: 20, sku: 'VX-SHD-LEG-M-BLK' }
+          { id: 'v3_s_b', size: 'S', color: 'Jet Black', stock: 20, sku: 'VX-CSL-S-BLK' },
+          { id: 'v3_m_b', size: 'M', color: 'Jet Black', stock: 20, sku: 'VX-CSL-M-BLK' },
+          { id: 'v3_l_b', size: 'L', color: 'Jet Black', stock: 20, sku: 'VX-CSL-L-BLK' },
+          { id: 'v3_xl_b', size: 'XL', color: 'Jet Black', stock: 20, sku: 'VX-CSL-XL-BLK' },
+          { id: 'v3_2xl_b', size: '2XL', color: 'Jet Black', stock: 20, sku: 'VX-CSL-2XL-BLK' }
         ]
       },
       {
-        id: 'p5',
-        name: "Warrior Oversized Tee",
-        slug: "warrior-oversized-tee",
-        description: "A statement piece for the off-days. Heavyweight ring-spun cotton in an oversized silhouette with VORTX branding. This is how warriors recover.",
-        price: 2999,
-        badge: "NEW DROP",
-        is_in_stock: false,
-        pre_order_available: true,
-        pre_order_date: "2026-08-20T00:00:00.000Z",
-        created_at: new Date().toISOString(),
-        images: [
-          "/products/warrior-oversized-tee.png"
-        ],
-        variants: [
-          { id: 'v5_m', size: 'M', color: 'Black', stock: 0, sku: 'VX-WAR-TEE-M-BLK' },
-          { id: 'v5_l', size: 'L', color: 'Black', stock: 0, sku: 'VX-WAR-TEE-L-BLK' }
-        ]
-      },
-      {
-        id: 'p6',
-        name: "Stealth 2-in-1 Shorts",
-        slug: "stealth-2-in-1-shorts",
-        description: "Lightweight four-way stretch outer shorts with a secure compression liner, side slits, and zip pockets for unrestricted training sessions.",
-        price: 3999,
-        mrp: 4799,
-        discount_percent: 17,
+        id: 'p4',
+        name: "VORTX 2-in-1 Shorts",
+        slug: "vortx-2-in-1-shorts",
+        description: "Lightweight four-way stretch outer shorts with a supportive built-in compression liner, side mobility slits, and zip pockets for distraction-free sessions.",
+        price: 1699,
+        mrp: 2199,
+        discount_percent: 23,
         badge: "NEW DROP",
         is_in_stock: true,
         pre_order_available: false,
@@ -250,24 +255,25 @@ class MockDatabase {
           "/products/stealth-2-in-1-shorts.png"
         ],
         variants: [
-          { id: 'v6_m', size: 'M', color: 'Black', stock: 14, sku: 'VX-STL-SHT-M-BLK' },
-          { id: 'v6_l', size: 'L', color: 'Black', stock: 18, sku: 'VX-STL-SHT-L-BLK' },
-          { id: 'v6_xl', size: 'XL', color: 'Black', stock: 8, sku: 'VX-STL-SHT-XL-BLK' }
+          { id: 'v4_s_b', size: 'S', color: 'Jet Black', stock: 20, sku: 'VX-2N1-S-BLK' },
+          { id: 'v4_m_b', size: 'M', color: 'Jet Black', stock: 20, sku: 'VX-2N1-M-BLK' },
+          { id: 'v4_l_b', size: 'L', color: 'Jet Black', stock: 20, sku: 'VX-2N1-L-BLK' },
+          { id: 'v4_xl_b', size: 'XL', color: 'Jet Black', stock: 20, sku: 'VX-2N1-XL-BLK' },
+          { id: 'v4_2xl_b', size: '2XL', color: 'Jet Black', stock: 20, sku: 'VX-2N1-2XL-BLK' }
         ]
       }
     ];
+    const CATALOG_VERSION = '2026-launch-v1';
+    const currentVersion = this.getStorageItem<string | null>('catalog_version', null);
+    if (currentVersion !== CATALOG_VERSION) {
+      this.setStorageItem('products', defaultProducts);
+      this.setStorageItem('catalog_version', CATALOG_VERSION);
+      return defaultProducts;
+    }
+
     const savedProducts = this.getStorageItem<MockProduct[] | null>('products', null);
     if (!savedProducts) return defaultProducts;
-
-    // Keep locally-created products, while refreshing the built-in catalog assets
-    // and adding any newly released default products for existing local sessions.
-    const defaultsById = new Map(defaultProducts.map((product) => [product.id, product]));
-    const refreshedProducts = savedProducts.map((product) => {
-      const currentDefault = defaultsById.get(product.id);
-      return currentDefault ? { ...product, images: currentDefault.images } : product;
-    });
-    const savedIds = new Set(savedProducts.map((product) => product.id));
-    return [...refreshedProducts, ...defaultProducts.filter((product) => !savedIds.has(product.id))];
+    return savedProducts;
   }
 
   saveProducts(products: MockProduct[]): void {
@@ -1017,7 +1023,12 @@ export async function createReview(
 // ---- PRODUCT FUNCTIONS (EXISTING - PRESERVED) ----
 
 export async function fetchSupabaseProducts(): Promise<MockProduct[]> {
-  if (!isSupabaseConfigured) return mockDb.getProducts();
+  if (!isSupabaseConfigured) {
+    return mockDb.getProducts().map((p) => ({
+      ...p,
+      category: p.category || inferProductCategory(p.name, p.slug),
+    }));
+  }
 
   try {
     const { data: products, error } = await supabase
@@ -1038,6 +1049,7 @@ export async function fetchSupabaseProducts(): Promise<MockProduct[]> {
       id: p.id,
       name: p.name,
       slug: p.slug,
+      category: p.category || inferProductCategory(p.name || '', p.slug || ''),
       description: p.description || '',
       price: Number(p.price),
       mrp: Number(p.mrp || p.price),

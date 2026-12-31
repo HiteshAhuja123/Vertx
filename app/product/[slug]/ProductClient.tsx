@@ -7,6 +7,7 @@ import { fetchSupabaseProducts } from '@/lib/supabase';
 import { useStore } from '@/components/StoreContext';
 import { Star, ShieldCheck, Truck, Layers, Check, Ruler, Info, X } from 'lucide-react';
 import { formatPrice } from '@/products';
+import { getSizeChartForProduct } from '@/lib/sizeCharts';
 import { logAutomation } from '@/lib/email';
 import { ProductCard } from '@/components/commerce/ProductCard';
 import { Modal } from '@/components/ui/Modal';
@@ -522,66 +523,58 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
         </div>
 
         {/* SIZING GUIDE MODAL OVERLAY */}
-        <Modal open={showSizeGuide} onClose={() => setShowSizeGuide(false)} backdropClassName="bg-black/70 backdrop-blur-sm">
-            <div className="relative w-full max-w-lg bg-vortx-dark border border-vortx-white/20 p-6 elevated">
-              <div className="flex justify-between items-center border-b border-vortx-white/10 pb-4 mb-4">
-                <span className="font-sans text-sm sm:text-base font-bold tracking-wider text-vortx-white">VORTX WARRIOR SIZE CHART</span>
-                <button onClick={() => setShowSizeGuide(false)} className="text-vortx-gray hover:text-vortx-white transition">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              
-              <table className="w-full text-center text-xs font-mono leading-loose">
-                <thead>
-                  <tr className="border-b border-vortx-white/15 text-vortx-white/60 uppercase">
-                    <th className="py-2 text-left">SIZE</th>
-                    <th>CHEST (INCH)</th>
-                    <th>WAIST (INCH)</th>
-                    <th>HIPS (INCH)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-vortx-white/5">
-                  <tr>
-                    <td className="py-2.5 font-bold text-left">XS</td>
-                    <td>32 - 34</td>
-                    <td>26 - 28</td>
-                    <td>32 - 34</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 font-bold text-left">S</td>
-                    <td>35 - 37</td>
-                    <td>29 - 31</td>
-                    <td>35 - 37</td>
-                  </tr>
-                  <tr className="bg-vortx-white/5">
-                    <td className="py-2.5 font-bold text-left">M</td>
-                    <td>38 - 40</td>
-                    <td>32 - 34</td>
-                    <td>38 - 40</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 font-bold text-left">L</td>
-                    <td>41 - 43</td>
-                    <td>35 - 37</td>
-                    <td>41 - 43</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 font-bold text-left">XL</td>
-                    <td>44 - 46</td>
-                    <td>38 - 40</td>
-                    <td>44 - 46</td>
-                  </tr>
-                </tbody>
-              </table>
+        {(() => {
+          const chart = getSizeChartForProduct(product.name || '', product.slug || '');
+          return (
+            <Modal open={showSizeGuide} onClose={() => setShowSizeGuide(false)} backdropClassName="bg-black/70 backdrop-blur-sm">
+              <div className="relative w-full max-w-xl bg-vortx-dark border border-vortx-white/20 p-6 elevated">
+                <div className="flex justify-between items-start border-b border-vortx-white/10 pb-4 mb-4">
+                  <div>
+                    <span className="font-sans text-sm sm:text-base font-bold tracking-wider text-vortx-white block">
+                      {chart.title}
+                    </span>
+                    <span className="text-xs text-vortx-gray font-mono mt-0.5 block">
+                      {chart.subtitle}
+                    </span>
+                  </div>
+                  <button onClick={() => setShowSizeGuide(false)} className="text-vortx-gray hover:text-vortx-white transition">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
 
-              <div className="mt-4 p-3 bg-vortx-white/5 rounded border border-vortx-white/10 flex items-start gap-2.5 text-xs text-vortx-gray leading-normal">
-                <Info className="w-4 h-4 text-vortx-white flex-shrink-0 mt-0.5" />
-                <p>
-                  Measurements correspond to body dimensions. Compression shirts fit close to body; if you prefer a standard fit, we recommend sizing up.
-                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-center text-xs font-mono leading-loose">
+                    <thead>
+                      <tr className="border-b border-vortx-white/15 text-vortx-white/60 uppercase">
+                        {chart.columns.map((col, idx) => (
+                          <th key={col} className={`py-2 px-2 ${idx === 0 ? 'text-left' : ''}`}>
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-vortx-white/5">
+                      {chart.rows.map((row, rowIdx) => (
+                        <tr key={String(row[0])} className={rowIdx % 2 === 1 ? 'bg-vortx-white/5' : ''}>
+                          {row.map((cell, colIdx) => (
+                            <td key={colIdx} className={`py-2.5 px-2 ${colIdx === 0 ? 'font-bold text-left text-vortx-white' : ''}`}>
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 p-3 bg-vortx-white/5 rounded border border-vortx-white/10 flex items-start gap-2.5 text-xs text-vortx-gray leading-normal">
+                  <Info className="w-4 h-4 text-vortx-white flex-shrink-0 mt-0.5" />
+                  <p>{chart.note}</p>
+                </div>
               </div>
-            </div>
-        </Modal>
+            </Modal>
+          );
+        })()}
 
       </div>
     </div>

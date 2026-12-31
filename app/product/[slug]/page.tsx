@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: 'website',
       images: [
         {
-          url: product.images?.[0] || 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80',
+          url: product.images?.[0] || '/images/site/hero.jpg',
           width: 800,
           height: 1000,
           alt: product.name,

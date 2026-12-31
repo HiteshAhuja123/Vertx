@@ -64,7 +64,7 @@ export default function AboutPage() {
 
       {/* 1. BRAND STORY BANNER */}
       <section className="py-20 sm:py-28 border-b border-vortx-white/10 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=1600&q=80')] bg-cover bg-center opacity-15 grayscale" />
+        <div className="absolute inset-0 bg-[url('/images/site/about-banner.jpg')] bg-cover bg-center opacity-15 grayscale" />
         <div className="absolute inset-0 bg-gradient-to-t from-vortx-black via-vortx-black/60 to-vortx-black/30" />
         <div className="max-w-3xl mx-auto text-center relative z-10 px-4 space-y-5">
           <span className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-gray uppercase">Our Story</span>

@@ -9,9 +9,9 @@ import { ProductGridSkeleton } from '@/components/ProductSkeleton';
 import { ProductCard } from '@/components/commerce/ProductCard';
 
 const CATEGORIES = [
-  { label: 'Tops', value: 'tops', image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&q=80' },
-  { label: 'Bottoms', value: 'bottoms', image: 'https://images.unsplash.com/photo-1552902865-b72c031ac5ea?w=800&q=80' },
-  { label: 'Outerwear', value: 'outerwear', image: 'https://images.unsplash.com/photo-1548690312-e3b507d8c110?w=800&q=80' },
+  { label: 'Tops', value: 'tops', image: '/images/site/cat-tops.jpg' },
+  { label: 'Bottoms', value: 'bottoms', image: '/images/site/cat-bottoms.jpg' },
+  { label: 'Cut Sleeves', value: 'cut-sleeves', image: '/images/site/cat-tanks.jpg' },
 ];
 
 export default function Home() {
@@ -56,7 +56,7 @@ export default function Home() {
       <section className="relative h-[78svh] sm:h-[90vh] md:h-screen w-full flex items-center justify-center overflow-hidden">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-60"
-          style={{ backgroundImage: `url('https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1600&q=80')` }}
+          style={{ backgroundImage: `url('/images/site/hero.jpg')` }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-vortx-black via-vortx-black/40 to-vortx-black/80" />
 
@@ -182,7 +182,7 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <div className="aspect-[4/5] md:aspect-video lg:aspect-square bg-vortx-gray-dark border border-vortx-white/15 overflow-hidden order-2 lg:order-1">
               <img
-                src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80"
+                src="/images/site/brand-editorial.jpg"
                 alt="VORTX athlete"
                 className="w-full h-full object-cover grayscale opacity-90"
               />

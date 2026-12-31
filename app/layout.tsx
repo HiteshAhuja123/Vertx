@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     siteName: 'VORTX',
     images: [
       {
-        url: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1200&q=80',
+        url: '/images/site/hero.jpg',
         width: 1200,
         height: 630,
         alt: 'VORTX Hybrid Activewear Collection',
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'VORTX | FOR WARRIORS, NOT WATCHERS.',
     description: 'Ultra-premium, minimal technical activewear engineered for the hybrid athlete.',
-    images: ['https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1200&q=80'],
+    images: ['/images/site/hero.jpg'],
   },
   robots: {
     index: true,
