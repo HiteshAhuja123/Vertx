@@ -3,6 +3,8 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import {
   ShoppingBag,
   User,
@@ -66,8 +68,9 @@ export default function Navbar() {
   };
 
   const handleCopyCode = () => {
-    navigator.clipboard?.writeText('WELCOME10');
+    navigator.clipboard?.writeText('WELCOME10').catch(() => {});
     setCopiedCoupon(true);
+    toast.success('WELCOME10 copied — 10% off your first order');
     setTimeout(() => setCopiedCoupon(false), 2000);
   };
 
@@ -134,7 +137,13 @@ export default function Navbar() {
                   }`}
                 >
                   {link.label}
-                  {active && <span className="absolute bottom-0 inset-x-0 h-[2px] bg-vortx-red" />}
+                  {active && (
+                    <motion.span
+                      layoutId="vortx-nav-underline"
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      className="absolute bottom-0 inset-x-0 h-[2px] bg-vortx-red"
+                    />
+                  )}
                 </Link>
               );
             })}
@@ -223,9 +232,15 @@ export default function Navbar() {
             >
               <ShoppingBag className="w-[18px] h-[18px]" />
               {totalItemsCount > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-vortx-red text-white font-mono text-[10px] font-bold flex items-center justify-center leading-none">
+                <motion.span
+                  key={totalItemsCount}
+                  initial={{ scale: 0.65 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                  className="min-w-[18px] h-[18px] px-1 rounded-full bg-vortx-red text-white font-mono text-[10px] font-bold flex items-center justify-center leading-none"
+                >
                   {totalItemsCount}
-                </span>
+                </motion.span>
               )}
             </button>
           </div>

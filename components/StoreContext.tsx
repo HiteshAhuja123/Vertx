@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   isSupabaseConfigured,
   supabaseSignUp,
@@ -511,6 +512,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (result.valid) {
       setCouponCode(code.toUpperCase());
       setDiscountPercent(result.discount_percent);
+      toast.success(`Code ${code.toUpperCase()} applied (${result.discount_percent}% off)`);
       logAutomation('SYSTEM', `⚙️ Promo Applied: ${code.toUpperCase()} (${result.discount_percent}% OFF)`);
       return true;
     }
@@ -521,6 +523,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const removeCoupon = () => {
     setCouponCode('');
     setDiscountPercent(0);
+    toast('Promo code removed');
   };
 
   // Wishlist — now async since it uses Supabase
@@ -536,10 +539,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (isCurrentlyInWishlist) {
         await removeFromWishlist(user.id, productId);
         setWishlist(prev => prev.filter(id => id !== productId));
+        toast('Removed from wishlist');
         logAutomation('SYSTEM', `⚙️ Wishlist Item Removed: Product ${productId}`);
       } else {
         await addToWishlist(user.id, productId);
         setWishlist(prev => [...prev, productId]);
+        toast.success('Saved to your wishlist');
         logAutomation('SYSTEM', `⚙️ Wishlist Item Added: Product ${productId}`);
       }
     } catch (err) {

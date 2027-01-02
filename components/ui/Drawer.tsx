@@ -61,6 +61,7 @@ export function Drawer({
             } max-w-full flex`}
           >
             <motion.div
+              data-lenis-prevent
               initial={{ x: slideX }}
               animate={{ x: 0 }}
               exit={{ x: slideX }}

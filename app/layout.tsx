@@ -1,13 +1,9 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import './fonts.css';
 import './globals.css';
 import { StoreProvider } from '@/components/StoreContext';
 import { MotionProvider } from '@/components/ui/Motion';
-import { ProductLoaderOverlay } from '@/components/ProductLoaderOverlay';
-import { CartDrawer } from '@/components/commerce/CartDrawer';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { StoreChrome } from '@/components/StoreChrome';
 import { BUSINESS } from '@/lib/business';
 
 export const metadata: Metadata = {
@@ -65,29 +61,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className="h-full scroll-smooth"
-      data-scroll-behavior="smooth"
-      suppressHydrationWarning
-    >
+    <html lang="en" className="h-full" suppressHydrationWarning>
       <body
         className="min-h-screen bg-vortx-black text-vortx-white flex flex-col antialiased font-sans"
         suppressHydrationWarning
       >
         <MotionProvider>
           <StoreProvider>
-            <ProductLoaderOverlay />
-            <Suspense
-              fallback={
-                <div className="h-[68px] sm:h-[72px] bg-vortx-black border-b border-vortx-white/10 w-full" />
-              }
-            >
-              <Navbar />
-            </Suspense>
-            <main className="flex-grow flex flex-col">{children}</main>
-            <Footer />
-            <CartDrawer />
+            <StoreChrome>{children}</StoreChrome>
           </StoreProvider>
         </MotionProvider>
       </body>

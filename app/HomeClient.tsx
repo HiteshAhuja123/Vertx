@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import useEmblaCarousel from 'embla-carousel-react';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronLeft,
@@ -88,6 +90,54 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
   const [products, setProducts] = useState<ProductCardProduct[]>(initialProducts);
   const [loading, setLoading] = useState(initialProducts.length === 0);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 28 });
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    const onSelect = () => setSlideIdx(emblaApi.selectedScrollSnap());
+    onSelect();
+    emblaApi.on('select', onSelect);
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      return () => {
+        emblaApi.off('select', onSelect);
+      };
+    }
+
+    const autoTimer = window.setInterval(() => {
+      emblaApi.scrollNext();
+    }, 6500);
+
+    const stopAuto = () => window.clearInterval(autoTimer);
+    emblaApi.on('pointerDown', stopAuto);
+
+    return () => {
+      window.clearInterval(autoTimer);
+      emblaApi.off('select', onSelect);
+      emblaApi.off('pointerDown', stopAuto);
+    };
+  }, [emblaApi]);
+
+  const prevSlide = useCallback(() => {
+    if (emblaApi) emblaApi.scrollPrev();
+    else setSlideIdx((p) => (p - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  }, [emblaApi]);
+
+  const nextSlide = useCallback(() => {
+    if (emblaApi) emblaApi.scrollNext();
+    else setSlideIdx((p) => (p + 1) % HERO_SLIDES.length);
+  }, [emblaApi]);
+
+  const goToSlide = useCallback(
+    (idx: number) => {
+      if (emblaApi) emblaApi.scrollTo(idx);
+      else setSlideIdx(idx);
+    },
+    [emblaApi]
+  );
 
   useEffect(() => {
     if (initialProducts.length > 0) return;
@@ -111,62 +161,68 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
     };
   }, [initialProducts.length]);
 
-  const activeSlide = HERO_SLIDES[slideIdx];
   const newDropProducts = products.slice(0, 4);
-
-  const prevSlide = () => setSlideIdx((p) => (p - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
-  const nextSlide = () => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length);
 
   return (
     <div className="bg-vortx-black text-vortx-white">
-      {/* SECTION 1 — SUPPX-INSPIRED FULL-BLEED ATHLETIC HERO CAROUSEL */}
-      <section className="relative w-full min-h-[76vh] lg:min-h-[84vh] bg-[#09090b] overflow-hidden flex items-end lg:items-center">
-        <Image
-          key={activeSlide.image}
-          src={activeSlide.image}
-          alt={`${activeSlide.headlineTop} ${activeSlide.headlineBottom}`}
-          fill
-          priority
-          sizes="100vw"
-          className={`object-cover ${activeSlide.imagePosition} transition-all duration-700`}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b]/90 via-[#09090b]/45 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b]/85 via-transparent to-[#09090b]/20" />
-
-        <div className="vortx-container relative z-10 py-14 sm:py-20 lg:py-24">
-          <div className="max-w-2xl space-y-5 sm:space-y-6">
-            <div className="inline-flex items-center gap-2.5">
-              <span className="w-2 h-2 bg-vortx-red" />
-              <span className="font-mono text-2xs sm:text-xs font-semibold uppercase tracking-[0.24em] text-white/85">
-                {activeSlide.eyebrow}
-              </span>
-            </div>
-
-            <h1 className="font-display text-5xl sm:text-6xl lg:text-[5.25rem] font-black uppercase tracking-tight leading-[0.94] text-white">
-              {activeSlide.headlineTop}
-              <br />
-              {activeSlide.headlineBottom}
-            </h1>
-
-            <p className="text-sm sm:text-base lg:text-lg text-white/80 max-w-lg leading-relaxed">
-              {activeSlide.copy}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href={activeSlide.primaryCta.href}
-                className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-7 rounded-md bg-white text-[#09090b] hover:bg-white/90 font-sans text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] transition"
+      {/* SECTION 1 — SUPPX-INSPIRED FULL-BLEED EMBLA TOUCH-SWIPE HERO CAROUSEL */}
+      <section className="relative w-full bg-[#09090b] overflow-hidden">
+        <div ref={emblaRef} className="overflow-hidden cursor-grab active:cursor-grabbing">
+          <div className="flex">
+            {HERO_SLIDES.map((slide, idx) => (
+              <div
+                key={slide.headlineTop}
+                className="relative flex-[0_0_100%] min-w-0 min-h-[76vh] lg:min-h-[84vh] flex items-end lg:items-center"
               >
-                <span>{activeSlide.primaryCta.label}</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href={activeSlide.secondaryCta.href}
-                className="inline-flex items-center justify-center h-12 sm:h-13 px-7 rounded-md border border-white/35 bg-white/10 hover:bg-white hover:text-[#09090b] text-white backdrop-blur-xs font-sans text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] transition"
-              >
-                {activeSlide.secondaryCta.label}
-              </Link>
-            </div>
+                <Image
+                  src={slide.image}
+                  alt={`${slide.headlineTop} ${slide.headlineBottom}`}
+                  fill
+                  priority={idx === 0}
+                  sizes="100vw"
+                  className={`object-cover ${slide.imagePosition} select-none`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#09090b]/90 via-[#09090b]/45 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#09090b]/85 via-transparent to-[#09090b]/20" />
+
+                <div className="vortx-container relative z-10 py-14 sm:py-20 lg:py-24">
+                  <div className="max-w-2xl space-y-5 sm:space-y-6">
+                    <div className="inline-flex items-center gap-2.5">
+                      <span className="w-2 h-2 bg-vortx-red" />
+                      <span className="font-mono text-2xs sm:text-xs font-semibold uppercase tracking-[0.24em] text-white/85">
+                        {slide.eyebrow}
+                      </span>
+                    </div>
+
+                    <h1 className="font-display text-5xl sm:text-6xl lg:text-[5.25rem] font-black uppercase tracking-tight leading-[0.94] text-white">
+                      {slide.headlineTop}
+                      <br />
+                      {slide.headlineBottom}
+                    </h1>
+
+                    <p className="text-sm sm:text-base lg:text-lg text-white/80 max-w-lg leading-relaxed">
+                      {slide.copy}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                      <Link
+                        href={slide.primaryCta.href}
+                        className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-7 rounded-md bg-white text-[#09090b] hover:bg-white/90 font-sans text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] transition"
+                      >
+                        <span>{slide.primaryCta.label}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                      <Link
+                        href={slide.secondaryCta.href}
+                        className="inline-flex items-center justify-center h-12 sm:h-13 px-7 rounded-md border border-white/35 bg-white/10 hover:bg-white hover:text-[#09090b] text-white backdrop-blur-xs font-sans text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] transition"
+                      >
+                        {slide.secondaryCta.label}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -188,18 +244,24 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
           <ChevronRight className="w-5 h-5" />
         </button>
 
-        {/* Bottom Dash Indicators */}
+        {/* Animated Bottom Dash Indicators */}
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
           {HERO_SLIDES.map((s, idx) => (
             <button
               key={s.headlineTop}
               type="button"
-              onClick={() => setSlideIdx(idx)}
+              onClick={() => goToSlide(idx)}
               aria-label={`Show slide ${idx + 1}`}
-              className={`h-1 rounded-full transition-all ${
-                slideIdx === idx ? 'w-9 bg-white' : 'w-4 bg-white/35 hover:bg-white/60'
-              }`}
-            />
+              className="py-2 px-0.5"
+            >
+              <motion.span
+                layout
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className={`block h-1 rounded-full ${
+                  slideIdx === idx ? 'w-9 bg-white' : 'w-4 bg-white/35 hover:bg-white/60'
+                }`}
+              />
+            </button>
           ))}
         </div>
       </section>

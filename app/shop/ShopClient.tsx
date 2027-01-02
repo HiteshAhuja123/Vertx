@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { SlidersHorizontal, Search, X, ArrowUpDown } from 'lucide-react';
 import { fetchSupabaseProducts } from '@/lib/supabase';
 import { ProductCard, type ProductCardProduct } from '@/components/commerce/ProductCard';
@@ -369,20 +370,28 @@ function ShopContent({ initialProducts }: { initialProducts: CatalogProduct[] })
             </span>
 
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat.value}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.value)}
-                  className={`px-3 py-1.5 rounded-md font-sans text-xs font-bold uppercase tracking-wider transition whitespace-nowrap ${
-                    selectedCategory === cat.value
-                      ? 'bg-vortx-white text-vortx-black'
-                      : 'text-vortx-gray hover:text-vortx-white hover:bg-vortx-white/5'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat.value;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.value)}
+                    className={`relative px-3 py-1.5 rounded-md font-sans text-xs font-bold uppercase tracking-wider transition whitespace-nowrap ${
+                      active ? 'text-vortx-black' : 'text-vortx-gray hover:text-vortx-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="vortx-shop-cat-pill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                        className="absolute inset-0 rounded-md bg-vortx-white"
+                      />
+                    )}
+                    <span className="relative z-10">{cat.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
