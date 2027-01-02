@@ -11,7 +11,9 @@ import {
   supabaseGetSession,
   supabaseOnAuthStateChange,
   fetchProfile,
+  fetchAllProfiles,
   fetchAddresses,
+  fetchAllAddresses,
   createAddress as createAddressInDb,
   deleteAddressById,
   fetchOrders,
@@ -72,6 +74,9 @@ export interface OrderItem {
 export interface Order {
   id: string;
   userId?: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
   orderNumber: string;
   status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
   totalAmount: number;
@@ -91,7 +96,7 @@ export interface Order {
 
 // Map database orders to frontend Order format
 // Handles both mock format (items embedded) and Supabase format (order_items + addresses joined)
-export const mapDbOrders = (dbOrders: any[], dbAddresses?: any[]): Order[] => {
+export const mapDbOrders = (dbOrders: any[], dbAddresses?: any[], dbProfiles?: any[]): Order[] => {
   return dbOrders.map(o => {
     // Determine address - for Supabase, we pass addresses separately
     let addr: any;
@@ -111,6 +116,11 @@ export const mapDbOrders = (dbOrders: any[], dbAddresses?: any[]): Order[] => {
         phone: ''
       };
     }
+
+    const profile = dbProfiles?.find((p: any) => p.id === o.user_id);
+    const customerName = profile?.full_name || '';
+    const customerEmail = profile?.email || '';
+    const customerPhone = addr.phone || profile?.phone || '';
 
     // Map items - handle both mock format and Supabase joined format
     const rawItems = o.items || o.order_items || [];
@@ -145,6 +155,9 @@ export const mapDbOrders = (dbOrders: any[], dbAddresses?: any[]): Order[] => {
     return {
       id: o.id,
       userId: o.user_id,
+      customerName,
+      customerEmail,
+      customerPhone,
       orderNumber: o.order_number,
       status: o.status,
       totalAmount: Number(o.total_amount),
@@ -283,14 +296,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       // Load user orders
       const rawOrders = await fetchOrders(profile.id);
-      const rawAllAddresses = await fetchAddresses(profile.id);
-      const mappedOrders = mapDbOrders(rawOrders, rawAllAddresses);
+      const mappedOrders = mapDbOrders(rawOrders, rawAddresses);
       setOrders(mappedOrders);
 
-      // Load all orders for admin
+      // Load all orders for admin (hydrated with customer profiles and shipping addresses)
       if (profile.role === 'admin') {
-        const rawAll = await fetchAllOrders();
-        setAllOrders(mapDbOrders(rawAll));
+        const [rawAll, rawAllAddresses, rawAllProfiles] = await Promise.all([
+          fetchAllOrders(),
+          fetchAllAddresses(),
+          fetchAllProfiles()
+        ]);
+        setAllOrders(mapDbOrders(rawAll, rawAllAddresses, rawAllProfiles));
       }
 
       // Load wishlist
@@ -623,6 +639,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const newOrder: Order = {
         id: orderResult.id,
         userId: user.id,
+        customerName: user.fullName,
+        customerEmail: user.email,
+        customerPhone: selectedAddress.phone || user.phone,
         orderNumber: orderResult.order_number,
         status: orderResult.status,
         totalAmount: orderResult.total_amount,
@@ -682,8 +701,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setOrders(mapDbOrders(rawUserOrders, rawAddresses));
 
         if (user.role === 'admin') {
-          const rawAll = await fetchAllOrders();
-          const allMapped = mapDbOrders(rawAll);
+          const [rawAll, rawAllAddresses, rawAllProfiles] = await Promise.all([
+            fetchAllOrders(),
+            fetchAllAddresses(),
+            fetchAllProfiles()
+          ]);
+          const allMapped = mapDbOrders(rawAll, rawAllAddresses, rawAllProfiles);
           setAllOrders(allMapped);
 
           if (status === 'shipped' || status === 'delivered') {

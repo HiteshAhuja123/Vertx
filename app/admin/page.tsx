@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useStore, Order } from '@/components/StoreContext';
+import { useStore, Order, Address } from '@/components/StoreContext';
 import { 
   mockDb, 
   isSupabaseConfigured, 
@@ -15,24 +15,119 @@ import {
   createSupabaseCoupon,
   deleteSupabaseCoupon,
   toggleSupabaseCouponStatus,
-  updateSupabaseProduct
+  updateSupabaseProduct,
+  fetchAllProfiles,
+  fetchAllAddresses
 } from '@/lib/supabase';
 import { 
   ShieldAlert, LayoutDashboard, Plus, Trash2, Edit3, ClipboardList, 
   Tag, Download, ArrowLeftRight, Check, X, ShieldCheck, DollarSign,
-  UploadCloud, Loader2, Eye, EyeOff
+  UploadCloud, Loader2, Eye, EyeOff, Users, Search, ChevronDown,
+  ChevronUp, Phone, Mail, MapPin, Package
 } from 'lucide-react';
 import { formatPrice } from '@/products';
 import { logAutomation } from '@/lib/email';
 
+interface CustomerRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'customer' | 'admin';
+  joinedAt: string;
+  totalOrders: number;
+  cancelledOrders: number;
+  totalSpent: number;
+  orders: Order[];
+  orderedItems: {
+    key: string;
+    orderNumber: string;
+    orderStatus: Order['status'];
+    orderDate: string;
+    productName: string;
+    size: string;
+    color: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
+  savedAddresses: {
+    id: string;
+    type: string;
+    formatted: string;
+    phone: string;
+  }[];
+}
+
+const ORDER_STATUS_BADGE: Record<Order['status'], string> = {
+  pending: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+  paid: 'bg-sky-500/15 text-sky-300 border border-sky-500/30',
+  shipped: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30',
+  delivered: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+  cancelled: 'bg-red-500/15 text-red-300 border border-red-500/30',
+};
+
+function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? '');
+  return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function downloadCsv(filename: string, headers: string[], rows: unknown[][]): void {
+  const csvLines = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((row) => row.map(escapeCsvCell).join(',')),
+  ];
+  const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function formatShippingAddress(addr?: Address): string {
+  if (!addr || !addr.addressLine1 || addr.addressLine1 === 'Unknown Address') {
+    return '';
+  }
+  const cityStatePin = [
+    [addr.city, addr.state].filter(Boolean).join(', '),
+    addr.postalCode,
+  ]
+    .filter(Boolean)
+    .join(' - ');
+
+  return [addr.addressLine1, addr.addressLine2, cityStatePin, addr.country]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function formatDisplayDate(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
-  const { user, allOrders, updateOrderStatus } = useStore();
-  const [activeTab, setActiveTab] = useState<'stats' | 'products' | 'orders' | 'coupons'>('stats');
+  const { user, authLoading, allOrders, updateOrderStatus } = useStore();
+  const [activeTab, setActiveTab] = useState<'stats' | 'products' | 'orders' | 'customers' | 'coupons'>('stats');
 
   // DB States
   const [products, setProducts] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [dbAddresses, setDbAddresses] = useState<any[]>([]);
+  const [loadingCustomers, setLoadingCustomers] = useState(false);
+
+  // Filters & UI states for Customers and Orders
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerFilter, setCustomerFilter] = useState<'all' | 'with_orders' | 'no_orders'>('all');
+  const [expandedCustomerId, setExpandedCustomerId] = useState('');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | Order['status']>('all');
 
   // Coupon Form States
   const [cCode, setCCode] = useState('');
@@ -140,22 +235,218 @@ export default function AdminDashboard() {
 
   // Access validation
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       router.push('/auth?redirect=admin');
       return;
     }
+
+    if (user.role !== 'admin') return;
     
     const loadDatabaseData = async () => {
-      const [prods, couponList] = await Promise.all([
-        fetchSupabaseProducts(),
-        fetchAllCouponsAdmin()
-      ]);
-      setProducts(prods);
-      setCoupons(couponList);
+      setLoadingCustomers(true);
+      try {
+        const [prods, couponList, profileList, addressList] = await Promise.all([
+          fetchSupabaseProducts(),
+          fetchAllCouponsAdmin(),
+          fetchAllProfiles(),
+          fetchAllAddresses()
+        ]);
+        setProducts(prods);
+        setCoupons(couponList);
+        setProfiles(profileList);
+        setDbAddresses(addressList);
+      } finally {
+        setLoadingCustomers(false);
+      }
     };
 
     loadDatabaseData();
-  }, [user, router]);
+  }, [user, authLoading, router]);
+
+  // Enrich orders with latest profiles & addresses in case StoreContext loaded before admin tables refreshed
+  const enrichedOrders = useMemo<Order[]>(() => {
+    const profileById = new Map<string, any>(profiles.map((p) => [p.id, p]));
+    const addressById = new Map<string, any>(dbAddresses.map((a) => [a.id, a]));
+
+    return allOrders.map((ord) => {
+      const profile = ord.userId ? profileById.get(ord.userId) : undefined;
+      const rawAddr = ord.shippingAddress?.id ? addressById.get(ord.shippingAddress.id) : undefined;
+
+      const shippingAddress: Address =
+        (!ord.shippingAddress?.addressLine1 || ord.shippingAddress.addressLine1 === 'Unknown Address') && rawAddr
+          ? {
+              id: rawAddr.id,
+              type: rawAddr.type || 'shipping',
+              addressLine1: rawAddr.address_line1 || '',
+              addressLine2: rawAddr.address_line2 || '',
+              city: rawAddr.city || '',
+              state: rawAddr.state || '',
+              postalCode: rawAddr.postal_code || '',
+              country: rawAddr.country || '',
+              phone: rawAddr.phone || '',
+            }
+          : ord.shippingAddress;
+
+      return {
+        ...ord,
+        customerName: ord.customerName || profile?.full_name || '',
+        customerEmail: ord.customerEmail || profile?.email || '',
+        customerPhone: ord.customerPhone || shippingAddress?.phone || profile?.phone || '',
+        shippingAddress,
+      };
+    });
+  }, [allOrders, profiles, dbAddresses]);
+
+  const hasMissingAddresses = useMemo(
+    () =>
+      isSupabaseConfigured &&
+      enrichedOrders.some((o) => !formatShippingAddress(o.shippingAddress)),
+    [enrichedOrders]
+  );
+
+  // Build customer directory combining all registered profiles with their orders & addresses
+  const customers = useMemo<CustomerRecord[]>(() => {
+    const ordersByUser = new Map<string, Order[]>();
+    for (const ord of enrichedOrders) {
+      if (!ord.userId) continue;
+      const list = ordersByUser.get(ord.userId) || [];
+      list.push(ord);
+      ordersByUser.set(ord.userId, list);
+    }
+
+    const addressesByUser = new Map<string, any[]>();
+    for (const addr of dbAddresses) {
+      if (!addr.user_id) continue;
+      const list = addressesByUser.get(addr.user_id) || [];
+      list.push(addr);
+      addressesByUser.set(addr.user_id, list);
+    }
+
+    const seenIds = new Set<string>();
+    const records: CustomerRecord[] = [];
+
+    const buildRecord = (p: {
+      id: string;
+      full_name?: string;
+      email?: string;
+      phone?: string;
+      role?: 'customer' | 'admin';
+      created_at?: string;
+    }) => {
+      seenIds.add(p.id);
+      const userOrders = ordersByUser.get(p.id) || [];
+      const activeOrders = userOrders.filter((o) => o.status !== 'cancelled');
+      const rawAddresses = addressesByUser.get(p.id) || [];
+      const savedAddresses = rawAddresses.map((a) => ({
+        id: a.id,
+        type: a.type || 'shipping',
+        formatted: formatShippingAddress({
+          id: a.id,
+          type: a.type || 'shipping',
+          addressLine1: a.address_line1 || '',
+          addressLine2: a.address_line2 || '',
+          city: a.city || '',
+          state: a.state || '',
+          postalCode: a.postal_code || '',
+          country: a.country || '',
+          phone: a.phone || '',
+        }),
+        phone: a.phone || '',
+      }));
+
+      const phone =
+        p.phone ||
+        userOrders.find((o) => o.customerPhone)?.customerPhone ||
+        savedAddresses.find((a) => a.phone)?.phone ||
+        '';
+
+      const orderedItems = userOrders.flatMap((ord) =>
+        ord.items.map((item, idx) => ({
+          key: `${ord.id}_${item.id || idx}`,
+          orderNumber: ord.orderNumber,
+          orderStatus: ord.status,
+          orderDate: ord.createdAt,
+          productName: item.productName || 'Product',
+          size: item.size,
+          color: item.color,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        }))
+      );
+
+      records.push({
+        id: p.id,
+        name: p.full_name?.trim() || 'Unnamed Customer',
+        email: p.email || '',
+        phone,
+        role: p.role === 'admin' ? 'admin' : 'customer',
+        joinedAt: p.created_at || '',
+        totalOrders: activeOrders.length,
+        cancelledOrders: userOrders.length - activeOrders.length,
+        totalSpent: activeOrders.reduce((sum, o) => sum + o.totalAmount, 0),
+        orders: userOrders,
+        orderedItems,
+        savedAddresses,
+      });
+    };
+
+    for (const p of profiles) {
+      buildRecord(p);
+    }
+
+    // Include any order owners not yet in profiles list
+    for (const [uid, userOrders] of ordersByUser.entries()) {
+      if (seenIds.has(uid)) continue;
+      const sample = userOrders[0];
+      buildRecord({
+        id: uid,
+        full_name: sample?.customerName || '',
+        email: sample?.customerEmail || '',
+        phone: sample?.customerPhone || '',
+        role: 'customer',
+        created_at: sample?.createdAt || '',
+      });
+    }
+
+    return records;
+  }, [profiles, enrichedOrders, dbAddresses]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase();
+    return customers.filter((c) => {
+      if (customerFilter === 'with_orders' && c.orders.length === 0) return false;
+      if (customerFilter === 'no_orders' && c.orders.length > 0) return false;
+      if (!q) return true;
+      const matchesMeta =
+        c.name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q);
+      const matchesProduct = c.orderedItems.some(
+        (item) =>
+          item.productName.toLowerCase().includes(q) ||
+          item.orderNumber.toLowerCase().includes(q)
+      );
+      return matchesMeta || matchesProduct;
+    });
+  }, [customers, customerSearch, customerFilter]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return enrichedOrders.filter((ord) => {
+      if (orderStatusFilter !== 'all' && ord.status !== orderStatusFilter) return false;
+      if (!q) return true;
+      const addrStr = formatShippingAddress(ord.shippingAddress).toLowerCase();
+      return (
+        ord.orderNumber.toLowerCase().includes(q) ||
+        (ord.customerName || '').toLowerCase().includes(q) ||
+        (ord.customerEmail || '').toLowerCase().includes(q) ||
+        (ord.customerPhone || '').toLowerCase().includes(q) ||
+        addrStr.includes(q) ||
+        ord.items.some((i) => i.productName.toLowerCase().includes(q))
+      );
+    });
+  }, [enrichedOrders, orderSearch, orderStatusFilter]);
 
   // --- COUPONS CRUD LOGIC ---
   const handleCreateCoupon = async (e: React.FormEvent) => {
@@ -208,6 +499,14 @@ export default function AdminDashboard() {
       alert(`Toggle failed: ${err.message || err}`);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="flex-grow flex items-center justify-center p-6 bg-vortx-black min-h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-vortx-white" />
+      </div>
+    );
+  }
 
   if (!user) return null;
 
@@ -388,34 +687,87 @@ export default function AdminDashboard() {
 
   // --- ORDERS EXPORT TO CSV LOGIC ---
   const handleExportOrdersToCSV = () => {
-    if (allOrders.length === 0) {
+    if (enrichedOrders.length === 0) {
       alert('No orders in database to export');
       return;
     }
 
-    const headers = ['Order Number', 'Date', 'Customer Email', 'Items Count', 'Total Amount', 'Status', 'Payment Method'];
-    const rows = allOrders.map(o => [
+    const headers = [
+      'Order Number',
+      'Date',
+      'Customer Name',
+      'Customer Email',
+      'Customer Phone',
+      'Shipping Address',
+      'Items',
+      'Items Count',
+      'Total Amount',
+      'Coupon',
+      'Status',
+      'Payment Method',
+      'Payment Status',
+      'Courier',
+      'Tracking Number',
+    ];
+    const rows = enrichedOrders.map((o) => [
       o.orderNumber,
-      new Date(o.createdAt).toLocaleDateString(),
-      o.userId || 'Guest',
-      o.items.reduce((acc: number, item: any) => acc + item.quantity, 0),
+      formatDisplayDate(o.createdAt),
+      o.customerName || 'Unknown',
+      o.customerEmail || '',
+      o.customerPhone || '',
+      formatShippingAddress(o.shippingAddress) || 'Unavailable',
+      o.items
+        .map((item) => `${item.productName} (${item.size}/${item.color}) x${item.quantity}`)
+        .join('; '),
+      o.items.reduce((acc, item) => acc + item.quantity, 0),
       o.totalAmount,
+      o.couponCode || '',
       o.status,
-      o.payment?.method || 'N/A'
+      o.payment?.method || 'N/A',
+      o.payment?.status || 'N/A',
+      o.courierName || '',
+      o.trackingNumber || '',
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    downloadCsv(`VORTX_Orders_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    logAutomation('SYSTEM', `🛡️ Export Engine: Dispatched CSV database download containing ${enrichedOrders.length} orders.`);
+  };
 
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `VORTX_Orders_${new Date().toISOString().slice(0,10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  // --- CUSTOMERS EXPORT TO CSV LOGIC ---
+  const handleExportCustomersToCSV = () => {
+    if (customers.length === 0) {
+      alert('No customers in database to export');
+      return;
+    }
 
-    logAutomation('SYSTEM', `🛡️ Export Engine: Dispatched CSV database download containing ${allOrders.length} orders.`);
+    const headers = [
+      'Name',
+      'Email',
+      'Phone',
+      'Role',
+      'Joined Date',
+      'Total Orders',
+      'Total Spent',
+      'Products Ordered',
+    ];
+    const rows = customers.map((c) => [
+      c.name,
+      c.email,
+      c.phone,
+      c.role,
+      formatDisplayDate(c.joinedAt),
+      c.totalOrders,
+      c.totalSpent,
+      c.orderedItems
+        .map(
+          (i) =>
+            `${i.productName} (${i.size}/${i.color}) x${i.quantity} [${i.orderNumber} - ${i.orderStatus}]`
+        )
+        .join('; '),
+    ]);
+
+    downloadCsv(`VORTX_Customers_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    logAutomation('SYSTEM', `🛡️ Export Engine: Dispatched CSV download containing ${customers.length} customers.`);
   };
 
   const handleUpdateShipping = (orderId: string) => {
@@ -470,7 +822,15 @@ export default function AdminDashboard() {
               activeTab === 'orders' ? 'border-b-2 border-vortx-white text-vortx-white' : 'text-vortx-gray hover:text-vortx-white'
             }`}
           >
-            <span className="flex items-center gap-1.5"><ClipboardList className="w-3.5 h-3.5" /> MANAGE ORDERS</span>
+            <span className="flex items-center gap-1.5"><ClipboardList className="w-3.5 h-3.5" /> MANAGE ORDERS ({enrichedOrders.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('customers')}
+            className={`pb-3 px-4 transition ${
+              activeTab === 'customers' ? 'border-b-2 border-vortx-white text-vortx-white' : 'text-vortx-gray hover:text-vortx-white'
+            }`}
+          >
+            <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> CUSTOMERS ({customers.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('coupons')}
@@ -489,7 +849,7 @@ export default function AdminDashboard() {
           <div className="space-y-8">
             
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
               <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 rounded glassmorphism flex flex-col justify-between">
                 <div className="flex justify-between items-center text-vortx-gray text-2xs uppercase font-bold">
                   <span>TOTAL SALES</span>
@@ -510,8 +870,15 @@ export default function AdminDashboard() {
                   <Check className="w-4 h-4 text-vortx-white" />
                 </div>
                 <span className="font-mono text-xl font-bold mt-4 text-vortx-white">
-                  {allOrders.filter(o => o.status === 'delivered').length} / {allOrders.length}
+                  {enrichedOrders.filter(o => o.status === 'delivered').length} / {enrichedOrders.length}
                 </span>
+              </div>
+              <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 rounded glassmorphism flex flex-col justify-between">
+                <div className="flex justify-between items-center text-vortx-gray text-2xs uppercase font-bold">
+                  <span>REGISTERED CUSTOMERS</span>
+                  <Users className="w-4 h-4 text-vortx-white" />
+                </div>
+                <span className="font-mono text-xl font-bold mt-4 text-vortx-white">{customers.length}</span>
               </div>
               <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 rounded glassmorphism flex flex-col justify-between">
                 <div className="flex justify-between items-center text-vortx-gray text-2xs uppercase font-bold">
@@ -899,126 +1266,460 @@ export default function AdminDashboard() {
             ========================================== */}
         {activeTab === 'orders' && (
           <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 rounded glassmorphism space-y-6">
-            <div className="flex justify-between items-center border-b border-vortx-white/10 pb-4">
-              <h3 className="font-display text-xs font-bold tracking-widest uppercase">CUSTOMER FULFILLMENT BOARD ({allOrders.length})</h3>
-              <button
-                onClick={handleExportOrdersToCSV}
-                className="flex items-center gap-1.5 px-4 py-2 border border-vortx-white text-vortx-white font-display text-2xs font-bold tracking-widest hover:bg-vortx-white hover:text-vortx-black transition uppercase"
-              >
-                <Download className="w-3.5 h-3.5" /> EXPORT TO CSV
-              </button>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-vortx-white/10 pb-4">
+              <h3 className="font-display text-xs font-bold tracking-widest uppercase">
+                CUSTOMER FULFILLMENT BOARD ({filteredOrders.length}
+                {filteredOrders.length !== enrichedOrders.length ? ` / ${enrichedOrders.length}` : ''})
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-vortx-gray absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Order #, customer, phone, item..."
+                    className="bg-vortx-black border border-vortx-white/20 pl-8 pr-3 py-1.5 text-2xs text-vortx-white font-mono rounded focus:outline-none focus:border-vortx-white w-56"
+                  />
+                </div>
+                <select
+                  value={orderStatusFilter}
+                  onChange={(e) => setOrderStatusFilter(e.target.value as 'all' | Order['status'])}
+                  className="bg-vortx-black border border-vortx-white/20 px-2.5 py-1.5 text-2xs font-bold text-vortx-white rounded focus:outline-none focus:border-vortx-white font-display uppercase"
+                >
+                  <option value="all">ALL STATUS</option>
+                  <option value="pending">PENDING</option>
+                  <option value="paid">PAID</option>
+                  <option value="shipped">SHIPPED</option>
+                  <option value="delivered">DELIVERED</option>
+                  <option value="cancelled">CANCELLED</option>
+                </select>
+                <button
+                  onClick={handleExportOrdersToCSV}
+                  className="flex items-center gap-1.5 px-4 py-1.5 border border-vortx-white text-vortx-white font-display text-2xs font-bold tracking-widest hover:bg-vortx-white hover:text-vortx-black transition uppercase rounded"
+                >
+                  <Download className="w-3.5 h-3.5" /> EXPORT TO CSV
+                </button>
+              </div>
             </div>
 
-            {allOrders.length === 0 ? (
-              <p className="text-xs text-vortx-gray italic text-center py-8">No client orders in database.</p>
-            ) : (
-              <div className="space-y-4">
-                {allOrders.map((ord) => (
-                  <div key={ord.id} className="p-4 bg-vortx-black/40 border border-vortx-white/10 rounded flex flex-col md:flex-row justify-between gap-6 text-xs">
-                    
-                    {/* Details block */}
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-vortx-white text-sm">{ord.orderNumber}</span>
-                        <span className="font-mono text-vortx-gray text-2xs">{new Date(ord.createdAt).toLocaleDateString()}</span>
-                      </div>
-                      <p className="text-vortx-gray text-2xs font-mono">
-                        DELIVERY: {ord.shippingAddress.addressLine1}, {ord.shippingAddress.city} - {ord.shippingAddress.postalCode}
-                      </p>
-                      <p className="text-vortx-gray text-2xs font-mono">
-                        ITEMS: {ord.items.map(i => `${i.productName} (${i.size}/${i.color}) x${i.quantity}`).join(', ')}
-                      </p>
-                      <div className="flex items-center gap-3 font-mono text-2xs">
-                        <span className="text-vortx-white font-bold">TOTAL: {formatPrice(ord.totalAmount)}</span>
-                        <span>|</span>
-                        <span className="text-vortx-gray">METHOD: {ord.payment?.method.toUpperCase()}</span>
-                      </div>
-                    </div>
-
-                    {/* Status updater Controls block */}
-                    <div className="flex flex-col justify-between items-end gap-3 min-w-[200px]">
-                      
-                      {/* Status selectors */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xs text-vortx-gray font-bold uppercase">STATUS:</span>
-                        <select
-                          value={ord.status}
-                          onChange={(e) => updateOrderStatus(ord.id, e.target.value as any)}
-                          className="bg-vortx-black border border-vortx-white/20 px-2 py-1 text-2xs font-bold text-vortx-white focus:outline-none focus:border-vortx-white font-display"
-                        >
-                          <option value="pending">PENDING</option>
-                          <option value="paid">PAID</option>
-                          <option value="shipped">SHIPPED</option>
-                          <option value="delivered">DELIVERED</option>
-                          <option value="cancelled">CANCELLED</option>
-                        </select>
-                      </div>
-
-                      {/* Shiprocket details modifier */}
-                      {editingOrderId === ord.id ? (
-                        <div className="p-3 bg-vortx-black border border-vortx-white/10 rounded space-y-2 text-2xs w-full">
-                          <div>
-                            <label className="block text-3xs text-vortx-gray uppercase mb-0.5">Courier Name</label>
-                            <input 
-                              type="text" 
-                              value={courierName}
-                              onChange={(e) => setCourierName(e.target.value)}
-                              className="w-full bg-vortx-dark border border-vortx-white/25 px-2 py-1 text-vortx-white font-mono"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-3xs text-vortx-gray uppercase mb-0.5">Tracking Number</label>
-                            <input 
-                              type="text" 
-                              value={trackingNumber}
-                              onChange={(e) => setTrackingNumber(e.target.value)}
-                              className="w-full bg-vortx-dark border border-vortx-white/25 px-2 py-1 text-vortx-white font-mono"
-                            />
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => handleUpdateShipping(ord.id)}
-                              className="flex-1 py-1 bg-vortx-white text-vortx-black font-bold uppercase font-display text-3xs"
-                            >
-                              SAVE
-                            </button>
-                            <button
-                              onClick={() => setEditingOrderId('')}
-                              className="px-2 border border-vortx-white/20 hover:bg-vortx-white/10 text-vortx-white"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-right">
-                          {ord.status === 'shipped' || ord.status === 'delivered' ? (
-                            <div className="text-2xs font-mono text-vortx-gray">
-                              <p className="uppercase">Courier: {ord.courierName || 'Shiprocket'}</p>
-                              <p>ID: {ord.trackingNumber}</p>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => {
-                                setEditingOrderId(ord.id);
-                                if (ord.courierName) setCourierName(ord.courierName);
-                                if (ord.trackingNumber) setTrackingNumber(ord.trackingNumber);
-                              }}
-                              className="text-2xs border border-vortx-white/30 text-vortx-white hover:bg-vortx-white hover:text-vortx-black px-2.5 py-1.5 transition font-display font-bold tracking-widest uppercase"
-                            >
-                              ASSIGN COURIER (SHIPROCKET)
-                            </button>
-                          )}
-                        </div>
-                      )}
-
-                    </div>
-
-                  </div>
-                ))}
+            {hasMissingAddresses && (
+              <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded text-amber-300 text-2xs font-mono">
+                Some shipping addresses could not be loaded. Run{' '}
+                <span className="text-vortx-white font-bold">supabase/migrations/0007_admin_view_addresses.sql</span>{' '}
+                in your Supabase SQL Editor so admins can read customer shipping addresses.
               </div>
             )}
 
+            {filteredOrders.length === 0 ? (
+              <p className="text-xs text-vortx-gray italic text-center py-8">
+                {enrichedOrders.length === 0 ? 'No client orders in database.' : 'No orders match your current search/filter.'}
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {filteredOrders.map((ord) => {
+                  const formattedAddr = formatShippingAddress(ord.shippingAddress);
+                  return (
+                    <div key={ord.id} className="p-4 bg-vortx-black/40 border border-vortx-white/10 rounded flex flex-col md:flex-row justify-between gap-6 text-xs">
+                      
+                      {/* Details block */}
+                      <div className="space-y-2.5 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-mono font-bold text-vortx-white text-sm">{ord.orderNumber}</span>
+                          <span className={`px-2 py-0.5 rounded text-3xs font-display font-bold uppercase tracking-wider ${ORDER_STATUS_BADGE[ord.status]}`}>
+                            {ord.status}
+                          </span>
+                          <span className="font-mono text-vortx-gray text-2xs">{formatDisplayDate(ord.createdAt)}</span>
+                        </div>
+
+                        {/* Customer Identity */}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs font-mono">
+                          <span className="inline-flex items-center gap-1.5 text-vortx-white font-semibold">
+                            <Users className="w-3 h-3 text-vortx-gray" />
+                            {ord.customerName || 'Unknown Customer'}
+                          </span>
+                          {ord.customerEmail && (
+                            <span className="inline-flex items-center gap-1.5 text-vortx-gray">
+                              <Mail className="w-3 h-3" />
+                              <span className="select-all">{ord.customerEmail}</span>
+                            </span>
+                          )}
+                          {ord.customerPhone && (
+                            <span className="inline-flex items-center gap-1.5 text-vortx-gray">
+                              <Phone className="w-3 h-3" />
+                              <span className="select-all">{ord.customerPhone}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Shipping Address */}
+                        <p className="text-vortx-gray text-2xs font-mono flex items-start gap-1.5">
+                          <MapPin className="w-3 h-3 shrink-0 mt-0.5" />
+                          <span>
+                            <span className="text-vortx-white/75 uppercase">Delivery:</span>{' '}
+                            {formattedAddr || 'Address unavailable'}
+                          </span>
+                        </p>
+
+                        {/* Items */}
+                        <p className="text-vortx-gray text-2xs font-mono flex items-start gap-1.5">
+                          <Package className="w-3 h-3 shrink-0 mt-0.5" />
+                          <span>
+                            <span className="text-vortx-white/75 uppercase">Items:</span>{' '}
+                            {ord.items.map(i => `${i.productName} (${i.size}/${i.color}) x${i.quantity}`).join(', ')}
+                          </span>
+                        </p>
+
+                        {/* Payment & Total */}
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-2xs pt-0.5">
+                          <span className="text-vortx-white font-bold">TOTAL: {formatPrice(ord.totalAmount)}</span>
+                          <span className="text-vortx-white/20">|</span>
+                          <span className="text-vortx-gray">
+                            METHOD: {(ord.payment?.method || 'N/A').toUpperCase()}
+                            {ord.payment?.status ? ` (${ord.payment.status.toUpperCase()})` : ''}
+                          </span>
+                          {ord.couponCode && (
+                            <>
+                              <span className="text-vortx-white/20">|</span>
+                              <span className="text-emerald-400">COUPON: {ord.couponCode}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Status updater Controls block */}
+                      <div className="flex flex-col justify-between items-end gap-3 min-w-[210px]">
+                        
+                        {/* Status selectors */}
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xs text-vortx-gray font-bold uppercase">STATUS:</span>
+                          <select
+                            value={ord.status}
+                            onChange={(e) => updateOrderStatus(ord.id, e.target.value as any)}
+                            className="bg-vortx-black border border-vortx-white/20 px-2 py-1 text-2xs font-bold text-vortx-white focus:outline-none focus:border-vortx-white font-display"
+                          >
+                            <option value="pending">PENDING</option>
+                            <option value="paid">PAID</option>
+                            <option value="shipped">SHIPPED</option>
+                            <option value="delivered">DELIVERED</option>
+                            <option value="cancelled">CANCELLED</option>
+                          </select>
+                        </div>
+
+                        {/* Shiprocket details modifier */}
+                        {editingOrderId === ord.id ? (
+                          <div className="p-3 bg-vortx-black border border-vortx-white/10 rounded space-y-2 text-2xs w-full">
+                            <div>
+                              <label className="block text-3xs text-vortx-gray uppercase mb-0.5">Courier Name</label>
+                              <input 
+                                type="text" 
+                                value={courierName}
+                                onChange={(e) => setCourierName(e.target.value)}
+                                className="w-full bg-vortx-dark border border-vortx-white/25 px-2 py-1 text-vortx-white font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-3xs text-vortx-gray uppercase mb-0.5">Tracking Number</label>
+                              <input 
+                                type="text" 
+                                value={trackingNumber}
+                                onChange={(e) => setTrackingNumber(e.target.value)}
+                                className="w-full bg-vortx-dark border border-vortx-white/25 px-2 py-1 text-vortx-white font-mono"
+                              />
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleUpdateShipping(ord.id)}
+                                className="flex-1 py-1 bg-vortx-white text-vortx-black font-bold uppercase font-display text-3xs"
+                              >
+                                SAVE
+                              </button>
+                              <button
+                                onClick={() => setEditingOrderId('')}
+                                className="px-2 border border-vortx-white/20 hover:bg-vortx-white/10 text-vortx-white"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-right">
+                            {ord.status === 'shipped' || ord.status === 'delivered' ? (
+                              <div className="text-2xs font-mono text-vortx-gray">
+                                <p className="uppercase">Courier: {ord.courierName || 'Shiprocket'}</p>
+                                <p>ID: {ord.trackingNumber || '—'}</p>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  setEditingOrderId(ord.id);
+                                  if (ord.courierName) setCourierName(ord.courierName);
+                                  if (ord.trackingNumber) setTrackingNumber(ord.trackingNumber);
+                                }}
+                                className="text-2xs border border-vortx-white/30 text-vortx-white hover:bg-vortx-white hover:text-vortx-black px-2.5 py-1.5 transition font-display font-bold tracking-widest uppercase"
+                              >
+                                ASSIGN COURIER (SHIPROCKET)
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                      </div>
+
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+          </div>
+        )}
+
+        {/* ==========================================
+            TAB 4: CUSTOMERS DIRECTORY
+            ========================================== */}
+        {activeTab === 'customers' && (
+          <div className="p-6 border border-vortx-white/10 bg-vortx-dark/30 rounded glassmorphism space-y-6">
+            <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 border-b border-vortx-white/10 pb-4">
+              <div>
+                <h3 className="font-display text-xs font-bold tracking-widest uppercase">
+                  REGISTERED CUSTOMERS ({filteredCustomers.length}
+                  {filteredCustomers.length !== customers.length ? ` / ${customers.length}` : ''})
+                </h3>
+                <p className="text-2xs text-vortx-gray font-mono mt-1">
+                  Every signed-up account with order totals and all ordered products
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-vortx-gray absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Name, email, phone, product..."
+                    className="bg-vortx-black border border-vortx-white/20 pl-8 pr-3 py-1.5 text-2xs text-vortx-white font-mono rounded focus:outline-none focus:border-vortx-white w-56"
+                  />
+                </div>
+                <div className="flex items-center border border-vortx-white/20 rounded overflow-hidden text-3xs font-display font-bold uppercase">
+                  <button
+                    type="button"
+                    onClick={() => setCustomerFilter('all')}
+                    className={`px-2.5 py-1.5 transition ${customerFilter === 'all' ? 'bg-vortx-white text-vortx-black' : 'text-vortx-gray hover:text-vortx-white'}`}
+                  >
+                    ALL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerFilter('with_orders')}
+                    className={`px-2.5 py-1.5 transition ${customerFilter === 'with_orders' ? 'bg-vortx-white text-vortx-black' : 'text-vortx-gray hover:text-vortx-white'}`}
+                  >
+                    ORDERED
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerFilter('no_orders')}
+                    className={`px-2.5 py-1.5 transition ${customerFilter === 'no_orders' ? 'bg-vortx-white text-vortx-black' : 'text-vortx-gray hover:text-vortx-white'}`}
+                  >
+                    NO ORDERS
+                  </button>
+                </div>
+                <button
+                  onClick={handleExportCustomersToCSV}
+                  className="flex items-center gap-1.5 px-4 py-1.5 border border-vortx-white text-vortx-white font-display text-2xs font-bold tracking-widest hover:bg-vortx-white hover:text-vortx-black transition uppercase rounded"
+                >
+                  <Download className="w-3.5 h-3.5" /> EXPORT CSV
+                </button>
+              </div>
+            </div>
+
+            {loadingCustomers ? (
+              <div className="flex items-center justify-center py-10 gap-2 text-xs text-vortx-gray font-mono">
+                <Loader2 className="w-4 h-4 animate-spin" /> Loading customer directory...
+              </div>
+            ) : filteredCustomers.length === 0 ? (
+              <p className="text-xs text-vortx-gray italic text-center py-8">
+                {customers.length === 0 ? 'No registered customers found.' : 'No customers match your current search/filter.'}
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {filteredCustomers.map((cust) => {
+                  const isExpanded = expandedCustomerId === cust.id;
+                  return (
+                    <div
+                      key={cust.id}
+                      className="p-4 bg-vortx-black/40 border border-vortx-white/10 rounded space-y-3 text-xs"
+                    >
+                      {/* Top row: identity + summary stats */}
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-display font-bold text-sm text-vortx-white">
+                              {cust.name}
+                            </span>
+                            <span
+                              className={`text-3xs font-display font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
+                                cust.role === 'admin'
+                                  ? 'bg-red-500/15 text-red-300 border border-red-500/30'
+                                  : 'bg-vortx-white/10 text-vortx-gray border border-vortx-white/15'
+                              }`}
+                            >
+                              {cust.role}
+                            </span>
+                            <span className="text-2xs text-vortx-gray font-mono">
+                              Joined {formatDisplayDate(cust.joinedAt)}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs font-mono text-vortx-gray">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Mail className="w-3 h-3" />
+                              <span className="select-all text-vortx-white/85">{cust.email || '—'}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Phone className="w-3 h-3" />
+                              <span className="select-all">{cust.phone || '—'}</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-6 shrink-0 font-mono">
+                          <div className="text-left md:text-right">
+                            <span className="block text-3xs text-vortx-gray uppercase">Total Orders</span>
+                            <span className="text-sm font-bold text-vortx-white">
+                              {cust.totalOrders}
+                              {cust.cancelledOrders > 0 && (
+                                <span className="text-3xs text-vortx-gray font-normal ml-1">
+                                  (+{cust.cancelledOrders} cancelled)
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          <div className="text-left md:text-right">
+                            <span className="block text-3xs text-vortx-gray uppercase">Total Spent</span>
+                            <span className="text-sm font-bold text-vortx-white">
+                              {formatPrice(cust.totalSpent)}
+                            </span>
+                          </div>
+                          {(cust.orders.length > 0 || cust.savedAddresses.length > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedCustomerId(isExpanded ? '' : cust.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-vortx-white/20 hover:border-vortx-white text-vortx-white rounded text-3xs font-display font-bold uppercase tracking-wider transition"
+                            >
+                              {isExpanded ? (
+                                <>
+                                  HIDE <ChevronUp className="w-3.5 h-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  DETAILS <ChevronDown className="w-3.5 h-3.5" />
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Ordered products list (always visible) */}
+                      <div className="pt-2.5 border-t border-vortx-white/10">
+                        <span className="block text-3xs font-display font-bold tracking-wider uppercase text-vortx-gray mb-2">
+                          PRODUCTS ORDERED ({cust.orderedItems.length})
+                        </span>
+                        {cust.orderedItems.length === 0 ? (
+                          <p className="text-2xs text-vortx-gray/70 italic font-mono">No orders placed yet.</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {cust.orderedItems.map((item) => (
+                              <div
+                                key={item.key}
+                                className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded bg-vortx-dark border border-vortx-white/10 text-2xs font-mono"
+                              >
+                                <span className="text-vortx-white font-semibold">{item.productName}</span>
+                                <span className="text-vortx-gray">
+                                  ({item.size}/{item.color}) ×{item.quantity}
+                                </span>
+                                <span className="text-vortx-white/30">·</span>
+                                <span className="text-vortx-gray">{item.orderNumber}</span>
+                                <span className={`px-1.5 py-0.5 rounded text-3xs uppercase font-bold ${ORDER_STATUS_BADGE[item.orderStatus]}`}>
+                                  {item.orderStatus}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Expanded order history & saved addresses */}
+                      {isExpanded && (
+                        <div className="pt-3 border-t border-vortx-white/10 space-y-4">
+                          {cust.orders.length > 0 && (
+                            <div className="space-y-2">
+                              <span className="block text-3xs font-display font-bold tracking-wider uppercase text-vortx-gray">
+                                ORDER HISTORY ({cust.orders.length})
+                              </span>
+                              <div className="space-y-2">
+                                {cust.orders.map((ord) => {
+                                  const addrStr = formatShippingAddress(ord.shippingAddress);
+                                  return (
+                                    <div
+                                      key={ord.id}
+                                      className="p-3 rounded bg-vortx-dark/70 border border-vortx-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-2xs font-mono"
+                                    >
+                                      <div className="space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          <span className="text-vortx-white font-bold">{ord.orderNumber}</span>
+                                          <span className={`px-1.5 py-0.5 rounded text-3xs uppercase font-bold ${ORDER_STATUS_BADGE[ord.status]}`}>
+                                            {ord.status}
+                                          </span>
+                                          <span className="text-vortx-gray">{formatDisplayDate(ord.createdAt)}</span>
+                                          <span className="text-vortx-gray">
+                                            {(ord.payment?.method || 'N/A').toUpperCase()}
+                                            {ord.payment?.status ? ` (${ord.payment.status})` : ''}
+                                          </span>
+                                        </div>
+                                        {addrStr && (
+                                          <p className="text-vortx-gray flex items-start gap-1">
+                                            <MapPin className="w-3 h-3 shrink-0 mt-0.5" />
+                                            <span>{addrStr}</span>
+                                          </p>
+                                        )}
+                                      </div>
+                                      <span className="text-vortx-white font-bold shrink-0">
+                                        {formatPrice(ord.totalAmount)}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {cust.savedAddresses.length > 0 && (
+                            <div className="space-y-1.5">
+                              <span className="block text-3xs font-display font-bold tracking-wider uppercase text-vortx-gray">
+                                SAVED ADDRESSES ({cust.savedAddresses.length})
+                              </span>
+                              <div className="space-y-1">
+                                {cust.savedAddresses.map((addr) => (
+                                  <p key={addr.id} className="text-2xs font-mono text-vortx-gray flex items-start gap-1.5">
+                                    <MapPin className="w-3 h-3 shrink-0 mt-0.5" />
+                                    <span>
+                                      <span className="uppercase text-vortx-white/80">[{addr.type}]</span>{' '}
+                                      {addr.formatted}
+                                      {addr.phone ? ` · ${addr.phone}` : ''}
+                                    </span>
+                                  </p>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

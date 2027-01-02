@@ -517,6 +517,23 @@ export async function fetchProfile(userId: string): Promise<any | null> {
   return data;
 }
 
+export async function fetchAllProfiles(): Promise<any[]> {
+  if (!isSupabaseConfigured) {
+    return mockDb.getProfiles();
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('fetchAllProfiles error:', error);
+    return [];
+  }
+  return data || [];
+}
+
 // ---- ADDRESS FUNCTIONS ----
 
 export async function fetchAddresses(userId: string): Promise<any[]> {
@@ -532,6 +549,23 @@ export async function fetchAddresses(userId: string): Promise<any[]> {
 
   if (error) {
     console.error('fetchAddresses error:', error);
+    return [];
+  }
+  return data || [];
+}
+
+export async function fetchAllAddresses(): Promise<any[]> {
+  if (!isSupabaseConfigured) {
+    return mockDb.getAddresses();
+  }
+
+  const { data, error } = await supabase
+    .from('addresses')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('fetchAllAddresses error:', error);
     return [];
   }
   return data || [];
