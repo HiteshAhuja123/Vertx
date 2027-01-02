@@ -249,7 +249,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [couponCode, setCouponCode] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [preOrderMode, setPreOrderMode] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   const navigateToProduct = (slug: string) => {
     setIsProductLoading(true);
@@ -302,16 +302,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Initialize: Load theme, check auth session, listen for auth changes
   useEffect(() => {
-    // Theme (default: Quiet Performance warm off-white light)
-    const savedTheme = (localStorage.getItem('vortx_theme_qp') as 'dark' | 'light') || 'light';
+    // Theme (Dark default with full Light/Dark toggle)
+    const savedTheme = (localStorage.getItem('vortx_theme') as 'dark' | 'light') || 'dark';
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
-    if (savedTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-    } else {
-      document.documentElement.classList.remove('dark');
+    if (savedTheme === 'light') {
       document.documentElement.classList.add('light');
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.remove('light');
+      document.documentElement.classList.add('dark');
     }
 
     // Cart from localStorage (kept in localStorage — industry standard)
@@ -469,18 +469,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     logAutomation('SYSTEM', `⚙️ User logged out.`);
   };
 
-  // Cart Operations
+  // Cart Operations — immutable update so Strict Mode never double-increments, always opens CartDrawer
   const addToCart = (item: Omit<CartItem, 'quantity'>, quantity: number) => {
     setCart(prev => {
       const idx = prev.findIndex(i => i.variantId === item.variantId);
       if (idx > -1) {
-        const next = [...prev];
-        next[idx].quantity += quantity;
-        return next;
+        return prev.map((entry, i) =>
+          i === idx ? { ...entry, quantity: entry.quantity + quantity } : entry
+        );
       }
       return [...prev, { ...item, quantity }];
     });
-    setIsCartOpen(true); // Pop the drawer so the shopper sees what just landed in the cart
+    setIsCartOpen(true);
     logAutomation('SYSTEM', `⚙️ Cart Item Added: ${item.name} (${item.size}/${item.color}) x ${quantity}`);
   };
 
@@ -696,14 +696,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => {
     setTheme(prev => {
       const next = prev === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('vortx_theme_qp', next);
+      localStorage.setItem('vortx_theme', next);
       document.documentElement.setAttribute('data-theme', next);
-      if (next === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.documentElement.classList.remove('light');
-      } else {
-        document.documentElement.classList.remove('dark');
+      if (next === 'light') {
         document.documentElement.classList.add('light');
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.remove('light');
+        document.documentElement.classList.add('dark');
       }
       logAutomation('SYSTEM', `⚙️ Theme changed to ${next.toUpperCase()} mode.`);
       return next;

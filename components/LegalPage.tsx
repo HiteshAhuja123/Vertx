@@ -21,13 +21,13 @@ export function LegalPage({
     <div className="bg-canvas min-h-screen text-ink pb-20">
       <section className="border-b border-hairline bg-surface py-12 sm:py-16">
         <div className="vortx-container max-w-5xl space-y-2">
-          <p className="text-xs font-medium tracking-[0.08em] uppercase text-ink-secondary">
-            Policies &amp; Legal
+          <p className="font-mono text-2xs font-semibold tracking-[0.22em] uppercase text-ink-secondary">
+            VORTX Policies &amp; Legal
           </p>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-ink">
+          <h1 className="font-display text-3xl sm:text-5xl font-black uppercase tracking-tight text-ink">
             {title}
           </h1>
-          <p className="text-xs text-ink-secondary">Last updated: {updated}</p>
+          <p className="font-mono text-xs text-ink-secondary uppercase">Last updated: {updated}</p>
         </div>
       </section>
 
@@ -57,7 +57,7 @@ export function LegalPage({
             </nav>
           </aside>
 
-          <article className="lg:col-span-9 space-y-8 text-sm sm:text-[15px] leading-relaxed text-ink-secondary [&_section]:space-y-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4">
+          <article className="lg:col-span-9 space-y-8 text-sm sm:text-[15px] leading-relaxed text-ink-secondary [&_section]:space-y-3 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-extrabold [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4">
             {children}
           </article>
         </div>

@@ -42,7 +42,7 @@ export function Drawer({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 overflow-hidden"
+          className="fixed inset-0 z-[60] overflow-hidden"
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
@@ -52,7 +52,7 @@ export function Drawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute inset-0 bg-[#202020]/35 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/65 backdrop-blur-xs"
             onClick={onClose}
           />
           <div
@@ -65,9 +65,9 @@ export function Drawer({
               animate={{ x: 0 }}
               exit={{ x: slideX }}
               transition={{ duration: 0.28, ease: VORTX_EASE }}
-              className={`h-full bg-surface ${
+              className={`h-full bg-vortx-dark ${
                 side === 'right' ? 'border-l' : 'border-r'
-              } border-hairline flex flex-col elevated ${widthClassName}`}
+              } border-vortx-gray-light flex flex-col elevated ${widthClassName}`}
             >
               {children}
             </motion.div>

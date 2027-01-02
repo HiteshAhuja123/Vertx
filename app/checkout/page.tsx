@@ -319,8 +319,8 @@ export default function CheckoutPage() {
               <ArrowLeft className="w-3.5 h-3.5" />
               Continue Shopping
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-ink">
-              Checkout
+            <h1 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-ink">
+              Secure Checkout
             </h1>
           </div>
 

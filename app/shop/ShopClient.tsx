@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { SlidersHorizontal, Search, X, ArrowUpDown } from 'lucide-react';
 import { fetchSupabaseProducts } from '@/lib/supabase';
 import { ProductCard, type ProductCardProduct } from '@/components/commerce/ProductCard';
@@ -20,7 +21,7 @@ export interface CatalogProduct extends ProductCardProduct {
 }
 
 const CATEGORIES = [
-  { label: 'All Silhouettes', value: 'all' },
+  { label: 'All', value: 'all' },
   { label: 'Tops', value: 'tops' },
   { label: 'Bottoms', value: 'bottoms' },
   { label: 'Cut Sleeves', value: 'cut-sleeves' },
@@ -33,7 +34,7 @@ const GENDERS = [
   { label: 'Unisex', value: 'unisex' },
 ];
 
-interface FilterSidebarProps {
+interface FilterPanelProps {
   availability: AvailabilityFilter;
   selectedCategory: string;
   selectedGender: string;
@@ -44,7 +45,7 @@ interface FilterSidebarProps {
   onSelectCollection: (val: CollectionFilter) => void;
 }
 
-function FilterSidebar({
+function FilterPanel({
   availability,
   selectedCategory,
   selectedGender,
@@ -53,21 +54,21 @@ function FilterSidebar({
   onSelectCategory,
   onSelectGender,
   onSelectCollection,
-}: FilterSidebarProps) {
-  const itemClass = (active: boolean) =>
-    `block w-full text-sm text-left transition-colors py-2 px-3 rounded-md ${
+}: FilterPanelProps) {
+  const btnCls = (active: boolean) =>
+    `block w-full text-xs font-semibold tracking-wider text-left transition py-2.5 pl-3 border-l-2 uppercase ${
       active
-        ? 'bg-muted text-ink font-medium'
-        : 'text-ink-secondary hover:text-ink hover:bg-muted/50'
+        ? 'text-vortx-white border-vortx-red bg-vortx-white/6'
+        : 'text-vortx-gray hover:text-vortx-white border-transparent hover:bg-vortx-white/[0.03]'
     }`;
 
   return (
     <div className="catalog-filters">
       <div className="catalog-filter-group">
-        <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-ink mb-2.5 px-3">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3 uppercase">
           Availability
         </h3>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {[
             { label: 'All Gear', value: 'all' as const },
             { label: 'In Stock', value: 'instock' as const },
@@ -77,7 +78,7 @@ function FilterSidebar({
               key={item.value}
               type="button"
               onClick={() => onSelectAvailability(item.value)}
-              className={itemClass(availability === item.value)}
+              className={btnCls(availability === item.value)}
             >
               {item.label}
             </button>
@@ -86,16 +87,16 @@ function FilterSidebar({
       </div>
 
       <div className="catalog-filter-group">
-        <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-ink mb-2.5 px-3">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3 uppercase">
           Category
         </h3>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.value}
               type="button"
               onClick={() => onSelectCategory(cat.value)}
-              className={itemClass(selectedCategory === cat.value)}
+              className={btnCls(selectedCategory === cat.value)}
             >
               {cat.label}
             </button>
@@ -104,16 +105,16 @@ function FilterSidebar({
       </div>
 
       <div className="catalog-filter-group">
-        <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-ink mb-2.5 px-3">
-          Fit
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3 uppercase">
+          Fit / Gender
         </h3>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {GENDERS.map((g) => (
             <button
               key={g.value}
               type="button"
               onClick={() => onSelectGender(g.value)}
-              className={itemClass(selectedGender === g.value)}
+              className={btnCls(selectedGender === g.value)}
             >
               {g.label}
             </button>
@@ -122,20 +123,20 @@ function FilterSidebar({
       </div>
 
       <div className="catalog-filter-group">
-        <h3 className="text-xs font-semibold tracking-[0.06em] uppercase text-ink mb-2.5 px-3">
+        <h3 className="font-mono text-2xs font-semibold tracking-[0.2em] text-vortx-white mb-3 uppercase">
           Collection
         </h3>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {[
             { label: 'All Collections', value: 'all' as const },
-            { label: 'New Arrivals', value: 'new' as const },
+            { label: 'New Drop', value: 'new' as const },
             { label: 'Best Sellers', value: 'best' as const },
           ].map((col) => (
             <button
               key={col.value}
               type="button"
               onClick={() => onSelectCollection(col.value)}
-              className={itemClass(collectionFilter === col.value)}
+              className={btnCls(collectionFilter === col.value)}
             >
               {col.label}
             </button>
@@ -170,7 +171,7 @@ function ShopContent({ initialProducts }: { initialProducts: CatalogProduct[] })
   );
   const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   const searchKey = `${initialCategory}|${initialGender}|${initialFilter}`;
   const [prevSearchKey, setPrevSearchKey] = useState(searchKey);
@@ -289,7 +290,7 @@ function ShopContent({ initialProducts }: { initialProducts: CatalogProduct[] })
   if (selectedGender !== 'all') {
     activeFilters.push({
       key: 'gender',
-      label: selectedGender.charAt(0).toUpperCase() + selectedGender.slice(1),
+      label: selectedGender,
       onClear: () => setSelectedGender('all'),
     });
   }
@@ -303,7 +304,7 @@ function ShopContent({ initialProducts }: { initialProducts: CatalogProduct[] })
   if (collectionFilter !== 'all') {
     activeFilters.push({
       key: 'collection',
-      label: collectionFilter === 'new' ? 'New Arrivals' : 'Best Sellers',
+      label: collectionFilter === 'new' ? 'New Drop' : 'Best Sellers',
       onClear: () => setCollectionFilter('all'),
     });
   }
@@ -317,213 +318,219 @@ function ShopContent({ initialProducts }: { initialProducts: CatalogProduct[] })
 
   const pageTitle =
     collectionFilter === 'new'
-      ? 'New Arrivals'
+      ? 'New Drop'
       : collectionFilter === 'best'
-        ? 'Collections'
+        ? 'Best Sellers'
         : availability === 'preorder'
           ? 'Pre-Orders'
           : selectedCategory !== 'all'
-            ? CATEGORIES.find((c) => c.value === selectedCategory)?.label || 'Shop'
+            ? CATEGORIES.find((c) => c.value === selectedCategory)?.label || 'Shop All'
             : selectedGender !== 'all'
-              ? `${selectedGender.charAt(0).toUpperCase() + selectedGender.slice(1)}`
+              ? selectedGender
               : 'Shop All';
 
   return (
-    <div className="bg-canvas min-h-screen text-ink pb-20">
-      {/* Calm Page Header */}
-      <section className="border-b border-hairline bg-surface">
-        <div className="vortx-container py-10 sm:py-14 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-ink">
-              {pageTitle}
-            </h1>
-            <p className="text-sm text-ink-secondary">
-              Performance activewear engineered for strength, conditioning, and daily wear.
-            </p>
-          </div>
+    <div className="bg-vortx-black min-h-screen text-vortx-white pb-20">
+      {/* Fuaark-Inspired Centered Collection Header */}
+      <section className="border-b border-vortx-gray-light bg-vortx-dark/45 py-10 sm:py-14">
+        <div className="vortx-container text-center space-y-2.5">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center justify-center gap-2 font-mono text-2xs uppercase tracking-[0.18em] text-vortx-gray"
+          >
+            <Link href="/" className="hover:text-vortx-white transition">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/shop" className="hover:text-vortx-white transition">
+              Collections
+            </Link>
+            <span>/</span>
+            <span className="text-vortx-white">{pageTitle}</span>
+          </nav>
 
-          <p className="text-sm text-ink-secondary tabular-nums">
-            {loading
-              ? 'Loading products…'
-              : `${filteredProducts.length} ${
-                  filteredProducts.length === 1 ? 'product' : 'products'
-                }`}
-          </p>
+          <h1 className="font-display text-3xl sm:text-5xl font-black uppercase tracking-tight text-vortx-white">
+            {pageTitle}
+          </h1>
         </div>
       </section>
 
-      <div className="vortx-container pt-8 sm:pt-10">
-        {/* Search & Sort Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-6 border-b border-hairline">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-ink-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tees, joggers, tanks, shorts…"
-              aria-label="Search products"
-              className="w-full h-10 pl-10 pr-9 rounded-lg bg-surface border border-hairline text-sm text-ink focus:outline-none focus:border-ink/45 placeholder:text-ink-secondary/70 transition-colors"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-secondary hover:text-ink"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+      <div className="vortx-container pt-7 sm:pt-8 space-y-6">
+        {/* Fuaark-Inspired Full-Width Utility Toolbar */}
+        <div className="rounded-lg border border-vortx-gray-light bg-vortx-dark px-3.5 py-3 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Left: Count + Quick Category Pills */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="font-mono text-xs font-semibold text-vortx-white uppercase tracking-wider pr-2 border-r border-vortx-gray-light">
+              {loading
+                ? 'Loading…'
+                : `${filteredProducts.length} ${
+                    filteredProducts.length === 1 ? 'Result' : 'Results'
+                  }`}
+            </span>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.value)}
+                  className={`px-3 py-1.5 rounded-md font-sans text-xs font-bold uppercase tracking-wider transition whitespace-nowrap ${
+                    selectedCategory === cat.value
+                      ? 'bg-vortx-white text-vortx-black'
+                      : 'text-vortx-gray hover:text-vortx-white hover:bg-vortx-white/5'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setIsMobileFilterOpen(true)}
-              className="lg:hidden flex-1 sm:flex-none h-10 px-4 rounded-lg border border-hairline bg-surface text-sm font-medium text-ink flex items-center justify-center gap-2 hover:border-ink/35 transition-colors"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ''}</span>
-            </button>
+          {/* Right: Search + Filter Drawer Button + Sort */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="relative flex-1 sm:w-56 lg:w-64">
+              <Search className="w-3.5 h-3.5 text-vortx-gray absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search gear..."
+                aria-label="Search products"
+                className="w-full h-9 pl-8 pr-8 rounded-md bg-vortx-black border border-vortx-gray-light text-xs text-vortx-white focus:outline-none focus:border-vortx-white placeholder:text-vortx-gray/60"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-vortx-gray hover:text-vortx-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
 
-            <div className="relative flex-1 sm:flex-none">
-              <ArrowUpDown className="w-3.5 h-3.5 text-ink-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Sort products"
-                className="w-full sm:w-auto h-10 pl-8 pr-7 rounded-lg bg-surface border border-hairline text-xs sm:text-sm text-ink focus:outline-none focus:border-ink/45 cursor-pointer"
+            <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(true)}
+                className="h-9 px-4 rounded-md bg-vortx-white text-vortx-black font-sans text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition flex-shrink-0"
               >
-                <option value="newest">Newest</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filter{activeFilters.length > 0 ? ` (${activeFilters.length})` : ''}</span>
+              </button>
+
+              <div className="relative flex-shrink-0">
+                <ArrowUpDown className="w-3.5 h-3.5 text-vortx-gray absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort products"
+                  className="w-full sm:w-auto h-9 pl-8 pr-6 rounded-md bg-vortx-black border border-vortx-gray-light font-mono text-xs text-vortx-white focus:outline-none focus:border-vortx-white cursor-pointer"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="price-asc">Price: Low–High</option>
+                  <option value="price-desc">Price: High–Low</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Active Filter Chips */}
         {activeFilters.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-5">
+          <div className="flex flex-wrap items-center gap-2">
             {activeFilters.map((chip) => (
               <button
                 key={chip.key}
                 type="button"
                 onClick={chip.onClear}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-hairline hover:border-ink/35 text-xs font-medium text-ink transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-vortx-dark border border-vortx-gray-light hover:border-vortx-white font-mono text-2xs uppercase tracking-wider text-vortx-white transition"
               >
                 <span>{chip.label}</span>
-                <X className="w-3 h-3 text-ink-secondary" />
+                <X className="w-3 h-3 text-vortx-gray" />
               </button>
             ))}
             <button
               type="button"
               onClick={resetAllFilters}
-              className="text-xs font-medium text-ink-secondary hover:text-ink underline underline-offset-4 ml-1"
+              className="font-mono text-2xs uppercase tracking-wider text-vortx-gray hover:text-vortx-white underline underline-offset-4 ml-1"
             >
-              Clear all
+              Clear All
             </button>
           </div>
         )}
 
-        {/* Sidebar + Grid */}
-        <div className="flex gap-10 lg:gap-12 pt-8">
-          <aside className="hidden lg:block w-52 flex-shrink-0">
-            <div className="sticky top-24">
-              <FilterSidebar
-                availability={availability}
-                selectedCategory={selectedCategory}
-                selectedGender={selectedGender}
-                collectionFilter={collectionFilter}
-                onSelectAvailability={setAvailability}
-                onSelectCategory={setSelectedCategory}
-                onSelectGender={setSelectedGender}
-                onSelectCollection={setCollectionFilter}
-              />
+        {/* Full-Width Fuaark-Style 4-Column Product Grid */}
+        <div className="pt-2">
+          {loading ? (
+            <ProductGridSkeleton count={4} />
+          ) : loadError ? (
+            <EmptyState
+              title="Unable to Load Catalog"
+              description="There was a connection issue fetching products. Please refresh and try again."
+              action={{ label: 'Retry', onClick: () => window.location.reload() }}
+            />
+          ) : filteredProducts.length === 0 ? (
+            <EmptyState
+              title="No Matching Gear"
+              description="Try clearing a filter or broadening your search query."
+              action={{ label: 'Reset Filters', onClick: resetAllFilters }}
+            />
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
+              {filteredProducts.map((product, idx) => (
+                <ProductCard key={product.id} product={product} priority={idx < 4} />
+              ))}
             </div>
-          </aside>
-
-          <div className="flex-1 min-w-0">
-            {loading ? (
-              <ProductGridSkeleton count={6} />
-            ) : loadError ? (
-              <EmptyState
-                title="Unable to load catalog"
-                description="There was a connection issue fetching products. Please refresh and try again."
-                action={{ label: 'Retry', onClick: () => window.location.reload() }}
-              />
-            ) : filteredProducts.length === 0 ? (
-              <EmptyState
-                title="No matching products"
-                description="Try clearing a filter or broadening your search query."
-                action={{ label: 'Reset Filters', onClick: resetAllFilters }}
-              />
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
-                {filteredProducts.map((product, idx) => (
-                  <ProductCard key={product.id} product={product} priority={idx < 3} />
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Mobile Filter Drawer */}
+      {/* Filter Drawer (Desktop & Mobile — clean Fuaark pattern) */}
       <Drawer
-        open={isMobileFilterOpen}
-        onClose={() => setIsMobileFilterOpen(false)}
-        side="left"
-        widthClassName="w-80 max-w-[85vw]"
+        open={isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        side="right"
+        widthClassName="w-80 max-w-[88vw]"
         ariaLabel="Filter products"
       >
-        <div className="px-6 py-5 border-b border-hairline flex items-center justify-between bg-surface">
-          <span className="text-base font-semibold text-ink">Filters</span>
+        <div className="px-6 py-5 border-b border-vortx-gray-light flex items-center justify-between bg-vortx-black">
+          <span className="font-display text-sm font-black uppercase tracking-widest text-vortx-white">
+            Filter Gear
+          </span>
           <button
             type="button"
-            onClick={() => setIsMobileFilterOpen(false)}
+            onClick={() => setIsFilterDrawerOpen(false)}
             aria-label="Close filters"
-            className="p-1.5 rounded-md text-ink-secondary hover:text-ink hover:bg-muted transition-colors"
+            className="p-1.5 rounded-md text-vortx-gray hover:text-vortx-white transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-6 bg-surface">
-          <FilterSidebar
+        <div className="flex-1 overflow-y-auto px-5 py-6 bg-vortx-dark">
+          <FilterPanel
             availability={availability}
             selectedCategory={selectedCategory}
             selectedGender={selectedGender}
             collectionFilter={collectionFilter}
-            onSelectAvailability={(v) => {
-              setAvailability(v);
-              setIsMobileFilterOpen(false);
-            }}
-            onSelectCategory={(v) => {
-              setSelectedCategory(v);
-              setIsMobileFilterOpen(false);
-            }}
-            onSelectGender={(v) => {
-              setSelectedGender(v);
-              setIsMobileFilterOpen(false);
-            }}
-            onSelectCollection={(v) => {
-              setCollectionFilter(v);
-              setIsMobileFilterOpen(false);
-            }}
+            onSelectAvailability={setAvailability}
+            onSelectCategory={setSelectedCategory}
+            onSelectGender={setSelectedGender}
+            onSelectCollection={setCollectionFilter}
           />
         </div>
 
-        <div className="p-5 border-t border-hairline bg-canvas flex gap-2.5">
+        <div className="p-5 border-t border-vortx-gray-light bg-vortx-black flex gap-2.5">
           <Button
-            variant="secondary"
+            variant="outline"
             size="md"
             fullWidth
             onClick={() => {
               resetAllFilters();
-              setIsMobileFilterOpen(false);
+              setIsFilterDrawerOpen(false);
             }}
           >
             Reset
@@ -532,7 +539,7 @@ function ShopContent({ initialProducts }: { initialProducts: CatalogProduct[] })
             variant="primary"
             size="md"
             fullWidth
-            onClick={() => setIsMobileFilterOpen(false)}
+            onClick={() => setIsFilterDrawerOpen(false)}
           >
             Show {filteredProducts.length}
           </Button>
@@ -550,9 +557,9 @@ export default function ShopClient({
   return (
     <Suspense
       fallback={
-        <div className="bg-canvas min-h-screen py-14">
+        <div className="bg-vortx-black min-h-screen py-14">
           <div className="vortx-container">
-            <ProductGridSkeleton count={6} />
+            <ProductGridSkeleton count={4} />
           </div>
         </div>
       }

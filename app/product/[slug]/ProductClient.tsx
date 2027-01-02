@@ -73,7 +73,8 @@ interface ProductClientProps {
 export default function ProductClient({ initialProduct }: ProductClientProps) {
   const params = useParams();
   const router = useRouter();
-  const { addToCart, stopProductLoading, user, toggleWishlist, isInWishlist } = useStore();
+  const { addToCart, openCart, stopProductLoading, user, toggleWishlist, isInWishlist } =
+    useStore();
 
   const product = initialProduct;
   const firstAvailableVariant =
@@ -116,8 +117,8 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
   if (!product) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center bg-canvas">
-        <div className="w-8 h-8 border-2 border-t-ink border-hairline rounded-full animate-spin" />
+      <div className="min-h-[80vh] flex items-center justify-center bg-vortx-black">
+        <div className="w-10 h-10 border-2 border-t-vortx-white border-vortx-gray-light rounded-full animate-spin" />
       </div>
     );
   }
@@ -180,7 +181,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
     const x = ((e.clientX - left) / width) * 100;
     const y = ((e.clientY - top) / height) * 100;
     zoomLayerRef.current.style.transformOrigin = `${x}% ${y}%`;
-    zoomLayerRef.current.style.transform = 'scale(1.55)';
+    zoomLayerRef.current.style.transform = 'scale(1.6)';
   };
 
   const handleMouseLeave = () => {
@@ -218,6 +219,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
       },
       qty
     );
+    openCart();
 
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1800);
@@ -231,42 +233,38 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
     toggleWishlist(product.id);
   };
 
-  const formatCategory = (cat?: string) =>
-    cat ? cat.replace('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
-
   return (
-    <div className="bg-canvas min-h-screen text-ink pb-28 sm:pb-20">
-      <div className="vortx-container pt-6 sm:pt-10">
-        {/* Clean Breadcrumb */}
+    <div className="bg-vortx-black min-h-screen text-vortx-white pb-28 sm:pb-20">
+      <div className="vortx-container pt-5 sm:pt-10">
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary mb-6 sm:mb-8"
+          className="flex flex-wrap items-center gap-2 font-mono text-2xs uppercase tracking-[0.16em] text-vortx-gray mb-5 sm:mb-8"
         >
-          <Link href="/" className="hover:text-ink transition-colors">
+          <Link href="/" className="hover:text-vortx-white transition">
             Home
           </Link>
-          <span className="text-ink-secondary/40">/</span>
-          <Link href="/shop" className="hover:text-ink transition-colors">
+          <span className="text-vortx-gray-light">/</span>
+          <Link href="/shop" className="hover:text-vortx-white transition">
             Shop
           </Link>
           {product.category && (
             <>
-              <span className="text-ink-secondary/40">/</span>
+              <span className="text-vortx-gray-light">/</span>
               <Link
                 href={`/shop?category=${product.category}`}
-                className="hover:text-ink transition-colors"
+                className="hover:text-vortx-white transition"
               >
-                {formatCategory(product.category)}
+                {product.category.replace('-', ' ')}
               </Link>
             </>
           )}
-          <span className="text-ink-secondary/40">/</span>
-          <span className="text-ink font-medium truncate">{product.name}</span>
+          <span className="text-vortx-gray-light">/</span>
+          <span className="text-vortx-white font-semibold truncate">{product.name}</span>
         </nav>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-          {/* LEFT: PRODUCT GALLERY (7/12) */}
-          <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 lg:sticky lg:top-24">
+          {/* LEFT: GALLERY (7/12) */}
+          <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 lg:sticky lg:top-28">
             {mediaItems.length > 1 && (
               <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[680px] pb-1 sm:pb-0 sm:w-20 flex-shrink-0 no-scrollbar">
                 {mediaItems.map((media, idx) => (
@@ -279,10 +277,10 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                         ? `Play product video ${idx + 1}`
                         : `View image ${idx + 1} of ${mediaItems.length}`
                     }
-                    className={`relative w-16 h-20 sm:w-20 sm:h-24 flex-shrink-0 rounded-md bg-muted border overflow-hidden transition-all ${
+                    className={`relative w-16 h-20 sm:w-20 sm:h-24 flex-shrink-0 rounded-md bg-vortx-dark border overflow-hidden transition ${
                       activeImageIndex === idx
-                        ? 'border-ink opacity-100'
-                        : 'border-hairline opacity-65 hover:opacity-100'
+                        ? 'border-vortx-white opacity-100'
+                        : 'border-vortx-gray-light opacity-55 hover:opacity-95'
                     }`}
                   >
                     <Image
@@ -291,12 +289,14 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                       fill
                       sizes="80px"
                       className={`object-cover object-top ${
-                        media.type === 'video' ? 'contrast-[1.25] saturate-[1.3] brightness-[0.9]' : ''
+                        media.type === 'video'
+                          ? 'contrast-[1.25] saturate-[1.3] brightness-[0.9]'
+                          : ''
                       }`}
                     />
                     {media.type === 'video' && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                        <span className="w-6 h-6 rounded-full bg-white/95 text-[#202020] flex items-center justify-center">
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                        <span className="w-6 h-6 rounded-full bg-white/95 text-black flex items-center justify-center">
                           <Play className="w-3 h-3 fill-current ml-0.5" />
                         </span>
                       </span>
@@ -311,9 +311,9 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                 ref={containerRef}
                 onMouseMove={isVideoActive ? undefined : handleMouseMove}
                 onMouseLeave={isVideoActive ? undefined : handleMouseLeave}
-                className={`relative aspect-[4/5] w-full rounded-xl overflow-hidden group ${
+                className={`relative aspect-[4/5] w-full rounded-xl border border-vortx-gray-light overflow-hidden group ${
                   isVideoActive ? '' : 'lg:cursor-zoom-in'
-                } ${studioPng ? 'bg-[#1A1A1D]' : 'bg-muted'}`}
+                } ${studioPng ? 'bg-[#151518]' : 'bg-vortx-gray-dark'}`}
               >
                 <div
                   ref={zoomLayerRef}
@@ -337,7 +337,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                         priority
                         sizes="(max-width: 1024px) 100vw, 55vw"
                         className={
-                          studioPng ? 'object-contain p-6 sm:p-10' : 'object-cover object-top'
+                          studioPng ? 'object-contain p-5 sm:p-8' : 'object-cover object-top'
                         }
                       />
                     )}
@@ -346,10 +346,8 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
                 {product.badge && (
                   <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none flex items-center gap-2">
-                    <Badge tone="solid">
-                      {product.badge.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
-                    </Badge>
-                    {isVideoActive && <Badge tone="outline">Motion</Badge>}
+                    <Badge tone="solid">{product.badge}</Badge>
+                    {isVideoActive && <Badge tone="outline">IN MOTION</Badge>}
                   </div>
                 )}
 
@@ -359,7 +357,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                       type="button"
                       onClick={prevImage}
                       aria-label="Previous media"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-md bg-surface/90 text-ink hover:bg-surface flex items-center justify-center shadow-xs transition"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-md bg-black/65 backdrop-blur-xs border border-white/15 text-white hover:bg-white hover:text-black flex items-center justify-center transition"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -367,12 +365,12 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                       type="button"
                       onClick={nextImage}
                       aria-label="Next media"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-md bg-surface/90 text-ink hover:bg-surface flex items-center justify-center shadow-xs transition"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-md bg-black/65 backdrop-blur-xs border border-white/15 text-white hover:bg-white hover:text-black flex items-center justify-center transition"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
 
-                    <div className="absolute bottom-3.5 right-3.5 z-10 px-2.5 py-1 rounded-md bg-surface/90 text-ink text-xs font-medium tabular-nums shadow-xs">
+                    <div className="absolute bottom-3.5 right-3.5 z-10 px-2.5 py-1 rounded bg-black/70 backdrop-blur-xs border border-white/15 font-mono text-3xs text-white/90 tracking-widest">
                       {String(activeImageIndex + 1).padStart(2, '0')} /{' '}
                       {String(mediaItems.length).padStart(2, '0')}
                     </div>
@@ -382,37 +380,37 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
             </div>
           </div>
 
-          {/* RIGHT: PRODUCT DETAILS & PURCHASE PANEL (5/12) */}
+          {/* RIGHT: SPECIFICATION & PURCHASE PANEL (5/12) */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-3 border-b border-hairline pb-6">
-              <div className="flex items-center justify-between gap-3 text-xs text-ink-secondary">
-                <span>
-                  {[formatCategory(product.category), product.gender ? product.gender.charAt(0).toUpperCase() + product.gender.slice(1) : '']
+            <div className="space-y-3 border-b border-vortx-gray-light pb-6">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-2xs uppercase tracking-[0.2em] text-vortx-gray">
+                  {[product.category?.replace('-', ' '), product.gender]
                     .filter(Boolean)
-                    .join(' · ') || 'VORTX Activewear'}
+                    .join(' · ') || 'VORTX Apparel'}
                 </span>
                 {currentVariant?.sku && (
-                  <span className="tabular-nums text-ink-secondary/80">{currentVariant.sku}</span>
+                  <span className="font-mono text-3xs text-vortx-gray/80 uppercase">
+                    SKU: {currentVariant.sku}
+                  </span>
                 )}
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-ink leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-vortx-white uppercase leading-[1.02]">
                 {product.name}
               </h1>
 
-              <div className="flex items-baseline flex-wrap gap-2.5 pt-0.5 tabular-nums">
-                <span className="text-2xl font-semibold text-ink">
+              <div className="flex items-baseline flex-wrap gap-3 pt-1 font-mono">
+                <span className="text-2xl sm:text-3xl font-bold text-vortx-white">
                   {formatPrice(product.price)}
                 </span>
                 {product.mrp && product.mrp > product.price && (
                   <>
-                    <span className="text-sm text-ink-secondary line-through">
+                    <span className="text-sm text-vortx-gray line-through">
                       {formatPrice(product.mrp)}
                     </span>
                     {product.discount_percent ? (
-                      <span className="text-xs font-medium text-accent">
-                        Save {product.discount_percent}%
-                      </span>
+                      <Badge tone="signal">SAVE {product.discount_percent}%</Badge>
                     ) : null}
                   </>
                 )}
@@ -420,15 +418,15 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
               {product.pre_order_available && (
                 <div className="pt-2">
-                  <div className="inline-flex rounded-lg border border-hairline bg-surface p-1 gap-1">
+                  <div className="inline-flex rounded-md border border-vortx-gray-light bg-vortx-dark p-1 gap-1">
                     <button
                       type="button"
                       onClick={() => setIsPreOrder(false)}
                       disabled={!product.is_in_stock}
-                      className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                      className={`px-3.5 py-1.5 rounded font-mono text-2xs font-semibold uppercase tracking-widest transition ${
                         !isPreOrder && product.is_in_stock
-                          ? 'bg-ink text-surface'
-                          : 'text-ink-secondary hover:text-ink disabled:opacity-40'
+                          ? 'bg-vortx-white text-vortx-black'
+                          : 'text-vortx-gray hover:text-vortx-white disabled:opacity-40'
                       }`}
                     >
                       In Stock
@@ -436,10 +434,10 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     <button
                       type="button"
                       onClick={() => setIsPreOrder(true)}
-                      className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                      className={`px-3.5 py-1.5 rounded font-mono text-2xs font-semibold uppercase tracking-widest transition ${
                         isPreOrder
-                          ? 'bg-ink text-surface'
-                          : 'text-ink-secondary hover:text-ink'
+                          ? 'bg-vortx-white text-vortx-black'
+                          : 'text-vortx-gray hover:text-vortx-white'
                       }`}
                     >
                       Pre-Order
@@ -450,17 +448,17 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
             </div>
 
             {product.description && (
-              <p className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed">
+              <p className="text-sm sm:text-base text-vortx-gray leading-relaxed">
                 {product.description}
               </p>
             )}
 
             {/* Colour Selector */}
             {colors.length > 0 && (
-              <div className="space-y-2.5">
-                <span className="block text-xs font-medium text-ink-secondary">
+              <div className="space-y-3">
+                <span className="block font-mono text-2xs font-semibold tracking-[0.18em] text-vortx-gray uppercase">
                   Colour{' '}
-                  <span className="text-ink font-semibold ml-1">{selectedColor || colors[0]}</span>
+                  <span className="text-vortx-white ml-1">— {selectedColor || colors[0]}</span>
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {colors.map((color) => {
@@ -470,14 +468,14 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                         key={color}
                         type="button"
                         onClick={() => handleSelectColor(color)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md border font-mono text-2xs font-semibold uppercase tracking-wider transition ${
                           active
-                            ? 'border-ink bg-surface text-ink'
-                            : 'border-hairline bg-surface/60 text-ink-secondary hover:border-ink/40 hover:text-ink'
+                            ? 'border-vortx-white bg-vortx-white/10 text-vortx-white'
+                            : 'border-vortx-gray-light bg-vortx-dark text-vortx-gray hover:border-vortx-white/50 hover:text-vortx-white'
                         }`}
                       >
                         <span
-                          className="w-3 h-3 rounded-full border border-ink/20 flex-shrink-0"
+                          className="w-3 h-3 rounded-full border border-vortx-white/30 flex-shrink-0"
                           style={{ backgroundColor: getColorHex(color) }}
                         />
                         <span>{color}</span>
@@ -500,27 +498,25 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
             )}
 
             {/* Availability Status */}
-            <div className="flex items-center gap-2 text-xs text-ink-secondary">
+            <div className="flex items-center gap-2 text-xs font-mono text-vortx-gray">
               <span
                 className={`w-2 h-2 rounded-full ${
                   isOutOfStock
-                    ? 'bg-accent'
+                    ? 'bg-vortx-red'
                     : isPreOrder
-                      ? 'bg-ink'
+                      ? 'bg-vortx-white'
                       : 'bg-vortx-success'
                 }`}
               />
               {isOutOfStock ? (
-                <span className="text-accent font-medium">
-                  Currently out of stock in this size
+                <span className="text-vortx-red uppercase tracking-wider font-semibold">
+                  Out of stock in this size
                 </span>
               ) : isPreOrder ? (
                 <span>
                   Pre-order reservation
                   {product.pre_order_date
-                    ? ` · Estimated dispatch ${new Date(
-                        product.pre_order_date
-                      ).toLocaleDateString('en-IN', {
+                    ? ` · Ships ${new Date(product.pre_order_date).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
@@ -528,11 +524,11 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     : ''}
                 </span>
               ) : stockAvailable <= 5 ? (
-                <span className="text-ink font-medium">
-                  Low stock — only {stockAvailable} left in size {selectedSize}
+                <span className="text-vortx-white font-semibold">
+                  Low stock — only {stockAvailable} left in {selectedSize}
                 </span>
               ) : (
-                <span>In stock and ready to dispatch in {BUSINESS.dispatchDays}</span>
+                <span>In stock &amp; ready to dispatch in {BUSINESS.dispatchDays}</span>
               )}
             </div>
 
@@ -574,35 +570,35 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                 type="button"
                 onClick={handleWishlist}
                 aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                className={`w-12 h-12 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors ${
+                className={`w-12 h-12 rounded-md border flex items-center justify-center flex-shrink-0 transition ${
                   wishlisted
-                    ? 'border-accent bg-accent text-white'
-                    : 'border-hairline bg-surface text-ink hover:border-ink/40'
+                    ? 'border-vortx-red bg-vortx-red text-white'
+                    : 'border-vortx-gray-light bg-vortx-dark text-vortx-white hover:border-vortx-white'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
               </button>
             </div>
 
-            {/* Quiet Assurance Strip */}
-            <div className="grid grid-cols-3 gap-3 py-4 border-y border-hairline text-xs text-ink-secondary">
+            {/* Assurance Row */}
+            <div className="grid grid-cols-3 gap-3 py-4 border-y border-vortx-gray-light font-mono text-3xs uppercase tracking-wider text-vortx-gray">
               <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-ink flex-shrink-0" />
+                <Truck className="w-4 h-4 text-vortx-white flex-shrink-0" />
                 <span>Free above ₹{BUSINESS.freeShippingAbove.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <RotateCcw className="w-4 h-4 text-ink flex-shrink-0" />
+                <RotateCcw className="w-4 h-4 text-vortx-white flex-shrink-0" />
                 <span>{BUSINESS.returnWindowDays}-day returns</span>
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-ink flex-shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-vortx-white flex-shrink-0" />
                 <span>Razorpay &amp; COD</span>
               </div>
             </div>
 
-            {/* Underline Info Tabs */}
+            {/* Info Tabs */}
             <div className="space-y-4">
-              <div className="flex border-b border-hairline gap-6" role="tablist">
+              <div className="flex border-b border-vortx-gray-light gap-6" role="tablist">
                 {(
                   [
                     { id: 'details', label: 'Details' },
@@ -616,10 +612,10 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     role="tab"
                     aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`pb-3 text-sm font-medium border-b-2 -mb-[1px] transition-colors ${
+                    className={`pb-3 font-mono text-2xs font-bold uppercase tracking-[0.18em] border-b-2 -mb-[1px] transition-colors ${
                       activeTab === tab.id
-                        ? 'border-ink text-ink'
-                        : 'border-transparent text-ink-secondary hover:text-ink'
+                        ? 'border-vortx-red text-vortx-white'
+                        : 'border-transparent text-vortx-gray hover:text-vortx-white'
                     }`}
                   >
                     {tab.label}
@@ -627,28 +623,28 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                 ))}
               </div>
 
-              <div className="text-sm text-ink-secondary leading-relaxed space-y-3">
+              <div className="text-sm text-vortx-gray leading-relaxed space-y-3">
                 {activeTab === 'details' && (
                   <>
                     {product.fabric && (
                       <p>
-                        <span className="font-medium text-ink">Fabric: </span>
+                        <span className="font-semibold text-vortx-white">Fabric: </span>
                         {product.fabric}
                       </p>
                     )}
                     {product.specs && Object.keys(product.specs).length > 0 ? (
-                      <dl className="divide-y divide-hairline">
+                      <dl className="divide-y divide-vortx-gray-light">
                         {Object.entries(product.specs).map(([k, v]) => (
-                          <div key={k} className="py-2 flex justify-between gap-4 text-sm">
-                            <dt className="text-ink-secondary capitalize">{k.replace(/_/g, ' ')}</dt>
-                            <dd className="text-ink font-medium text-right">{v}</dd>
+                          <div key={k} className="py-2 flex justify-between gap-4 text-xs font-mono">
+                            <dt className="text-vortx-gray uppercase">{k.replace(/_/g, ' ')}</dt>
+                            <dd className="text-vortx-white font-semibold text-right">{v}</dd>
                           </div>
                         ))}
                       </dl>
                     ) : (
                       <p>
-                        Designed for hybrid athletes across heavy strength work, conditioning, and
-                        daily wear. See our size guide for exact garment measurements.
+                        Engineered for hybrid athletes across heavy strength sessions, running, and
+                        everyday movement. Check the Size Guide for exact garment measurements.
                       </p>
                     )}
                   </>
@@ -668,7 +664,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     with tags intact.{' '}
                     <Link
                       href="/refund-policy"
-                      className="text-ink underline underline-offset-4"
+                      className="text-vortx-white underline underline-offset-4"
                     >
                       Read full policy
                     </Link>
@@ -682,16 +678,16 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
         {/* Related Products */}
         {relatedItems.length > 0 && (
-          <section className="mt-20 pt-14 border-t border-hairline space-y-8">
+          <section className="mt-20 pt-14 border-t border-vortx-gray-light space-y-8">
             <div className="flex items-end justify-between">
-              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
-                You May Also Like
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-vortx-white">
+                Complete The Kit
               </h2>
               <Link
                 href="/shop"
-                className="text-sm font-medium text-ink underline underline-offset-4 decoration-ink/30 hover:decoration-ink"
+                className="font-mono text-2xs font-semibold uppercase tracking-[0.16em] text-vortx-white underline underline-offset-4"
               >
-                Shop all
+                Shop All →
               </Link>
             </div>
 
@@ -705,10 +701,12 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
       </div>
 
       {/* Mobile Sticky Add-to-Bag Bar */}
-      <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-sm border-t border-hairline px-4 py-3 flex items-center justify-between gap-3">
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-vortx-dark/95 backdrop-blur-md border-t border-vortx-gray-light px-4 py-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-ink-secondary truncate">{product.name}</p>
-          <p className="text-sm font-semibold text-ink tabular-nums">
+          <p className="font-sans text-xs font-bold uppercase text-vortx-white truncate">
+            {product.name}
+          </p>
+          <p className="font-mono text-sm font-bold text-vortx-white">
             {formatPrice(product.price)}
           </p>
         </div>

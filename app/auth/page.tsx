@@ -134,11 +134,11 @@ function AuthPortalContent() {
     <div className="flex-1 flex items-center justify-center py-12 sm:py-20 px-4 sm:px-6 bg-canvas">
       <div className="w-full max-w-md rounded-xl border border-hairline bg-surface p-6 sm:p-10 space-y-6">
         <div className="space-y-1.5 text-center">
-          <p className="text-xs font-medium tracking-[0.08em] uppercase text-ink-secondary">
-            VORTX Account
+          <p className="font-mono text-2xs font-semibold tracking-[0.22em] uppercase text-vortx-red">
+            VORTX Athlete Portal
           </p>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-ink">
-            {isLoginTab ? 'Welcome back' : 'Create account'}
+          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-ink">
+            {isLoginTab ? 'Welcome Back' : 'Create Account'}
           </h1>
           <p className="text-sm text-ink-secondary">
             {isLoginTab

@@ -1,19 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  /* Single unified typeface: Work Sans (self-hosted variable 100-900) */
-  --font-sans: 'Work Sans', 'Work Sans Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Work Sans', 'Work Sans Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Work Sans', 'Work Sans Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-worksans), 'Work Sans', system-ui, sans-serif;
+  --font-display: var(--font-archivo), 'Archivo', system-ui, sans-serif;
+  --font-mono: var(--font-plexmono), 'IBM Plex Mono', ui-monospace, monospace;
   --spacing: 4px;
 
-  /* Micro type scale */
-  --text-2xs: 0.75rem;
+  /* Editorial micro type scale */
+  --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1.4;
-  --text-3xs: 0.6875rem;
+  --text-3xs: 0.625rem;
   --text-3xs--line-height: 1.35;
 
-  /* Quiet Performance semantic tokens */
+  /* Semantic tokens (work identically across Dark & Light modes) */
   --color-canvas: var(--vortx-black);
   --color-surface: var(--vortx-dark);
   --color-muted: var(--vortx-gray-dark);
@@ -22,7 +21,7 @@
   --color-hairline: var(--vortx-gray-light);
   --color-accent: var(--vortx-red);
 
-  /* Core semantic palette (mapped for universal component compatibility) */
+  /* Core VORTX palette */
   --color-vortx-black: var(--vortx-black);
   --color-vortx-dark: var(--vortx-dark);
   --color-vortx-gray-dark: var(--vortx-gray-dark);
@@ -34,36 +33,34 @@
 }
 
 :root {
-  /* VORTX — Quiet Performance (Warm Editorial Light Default) */
-  --vortx-black: #F8F7F4;       /* Warm off-white canvas */
-  --vortx-dark: #FFFFFF;        /* Pure white elevated surface */
-  --vortx-gray-dark: #F0EFEB;   /* Muted warm stone surface / media backdrop */
-  --vortx-gray: #77736E;        /* Secondary warm stone text */
-  --vortx-gray-light: #EAE8E3;  /* Subtle hairline border */
-  --vortx-white: #202020;       /* Primary charcoal ink */
-  --vortx-red: #C81E2B;         /* Restrained VORTX crimson accent */
-  --vortx-success: #1F7A4C;     /* Calm forest green */
-
-  --background: #F8F7F4;
-  --foreground: #202020;
-  color-scheme: light;
+  /* VORTX Performance Editorial — Obsidian Dark Default */
+  --vortx-black: #09090b;
+  --vortx-dark: #111114;
+  --vortx-gray-dark: #18181c;
+  --vortx-gray: #94949e;
+  --vortx-gray-light: #27272d;
+  --vortx-white: #f5f5f7;
+  --vortx-red: #e11d2e;
+  --vortx-success: #22c55e;
+  --background: #09090b;
+  --foreground: #f5f5f7;
+  color-scheme: dark;
 }
 
-[data-theme="dark"],
-.dark {
-  /* Optional dark palette preserving exact semantic contrast */
-  --vortx-black: #121211;
-  --vortx-dark: #1A1A18;
-  --vortx-gray-dark: #232320;
-  --vortx-gray: #9E9A93;
-  --vortx-gray-light: #2E2D29;
-  --vortx-white: #F5F4F0;
-  --vortx-red: #DC2638;
-  --vortx-success: #2EA067;
-
-  --background: #121211;
-  --foreground: #F5F4F0;
-  color-scheme: dark;
+[data-theme="light"],
+.light {
+  /* VORTX Performance Editorial — Crisp Athletic Light (Fuaark-inspired clarity) */
+  --vortx-black: #f8f7f4;
+  --vortx-dark: #ffffff;
+  --vortx-gray-dark: #efefeb;
+  --vortx-gray: #63625e;
+  --vortx-gray-light: #e4e2dc;
+  --vortx-white: #111113;
+  --vortx-red: #c81424;
+  --vortx-success: #15803d;
+  --background: #f8f7f4;
+  --foreground: #111113;
+  color-scheme: light;
 }
 
 @layer base {
@@ -79,8 +76,8 @@
   }
 
   ::selection {
-    background-color: #202020;
-    color: #F8F7F4;
+    background-color: var(--vortx-red);
+    color: #ffffff;
   }
 
   :focus-visible {
@@ -102,16 +99,16 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Single unified container width & responsive margins */
+/* Container rhythm */
 .vortx-container {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1400px;
   margin-left: auto;
   margin-right: auto;
   padding-left: 1rem;
@@ -143,7 +140,27 @@ body {
   flex-direction: column;
 }
 
-/* Subtle scrollbar */
+/* Smooth ticker marquee for athletic announcement strip */
+@keyframes vortx-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-vortx-marquee {
+  display: flex;
+  width: max-content;
+  animation: vortx-marquee 28s linear infinite;
+}
+
+.animate-vortx-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle architectural scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -154,12 +171,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8D5CE;
+  background: var(--vortx-gray-light);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B8B4AC;
+  background: var(--vortx-gray);
 }
 
 .no-scrollbar {
@@ -182,16 +199,16 @@ body {
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    #F0EFEB 0%,
-    #E7E5DF 50%,
-    #F0EFEB 100%
+    color-mix(in srgb, var(--vortx-white) 4%, transparent) 0%,
+    color-mix(in srgb, var(--vortx-white) 12%, transparent) 50%,
+    color-mix(in srgb, var(--vortx-white) 4%, transparent) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite ease-in-out;
 }
 
 .elevated {
-  box-shadow: 0 20px 50px -16px rgba(32, 32, 32, 0.14);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

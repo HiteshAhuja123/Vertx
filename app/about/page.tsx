@@ -12,11 +12,12 @@ import {
   MapPin,
   Check,
   Ruler,
+  ArrowRight,
 } from 'lucide-react';
 import { BUSINESS } from '@/lib/business';
 import { getSizeChartForProduct } from '@/lib/sizeCharts';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { VORTX_EASE } from '@/components/ui/Motion';
 import { AmbientVideo } from '@/components/ui/AmbientVideo';
 
@@ -96,20 +97,32 @@ export default function AboutPage() {
       <section className="py-12 sm:py-16 lg:py-20 border-b border-hairline bg-surface">
         <div className="vortx-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div className="lg:col-span-6 space-y-5 max-w-xl">
-              <p className="text-xs font-medium tracking-[0.08em] uppercase text-ink-secondary">
-                About VORTX
-              </p>
-              <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] leading-[1.08] text-ink">
-                For warriors,
+            <div className="lg:col-span-6 space-y-6 max-w-xl">
+              <div className="inline-flex items-center gap-2.5">
+                <span className="w-2 h-2 bg-vortx-red" />
+                <p className="font-mono text-2xs font-semibold tracking-[0.22em] uppercase text-vortx-gray">
+                  About VORTX
+                </p>
+              </div>
+              <h1 className="font-display text-4xl sm:text-6xl font-black uppercase tracking-tight leading-[0.94] text-ink">
+                For Warriors,
                 <br />
-                not watchers.
+                Not Watchers.
               </h1>
-              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+              <p className="text-sm sm:text-base lg:text-lg text-ink-secondary leading-relaxed">
                 VORTX was built with a single directive: design disciplined, performance-driven
                 activewear for hybrid athletes who train across strength, running, and functional
                 conditioning.
               </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <ButtonLink href="/shop" variant="primary" size="lg">
+                  <span>Shop Collection</span>
+                  <ArrowRight className="w-4 h-4" />
+                </ButtonLink>
+                <ButtonLink href="#size-guide" variant="outline" size="lg">
+                  <span>Size Guide</span>
+                </ButtonLink>
+              </div>
             </div>
 
             <div className="lg:col-span-6">
@@ -133,20 +146,26 @@ export default function AboutPage() {
         <div className="vortx-container grid grid-cols-1 md:grid-cols-3 gap-10">
           {[
             {
+              num: '01',
               title: 'Hybrid Utility',
               body: 'Apparel engineered for athletes who move between heavy barbell sessions and high-output miles without switching gear.',
             },
             {
-              title: 'Quiet Minimalism',
-              body: 'Clean architectural silhouettes, deliberate proportion, and restrained branding built to perform in the gym and beyond.',
+              num: '02',
+              title: 'Structural Minimalism',
+              body: 'Clean architectural silhouettes, deliberate proportion, and restrained branding built to command both the floor and the street.',
             },
             {
-              title: 'Disciplined Craft',
+              num: '03',
+              title: 'Zero Concessions',
               body: 'Every garment measurement, seam, and cut is evaluated around real range of motion rather than passing trends.',
             },
           ].map((item) => (
-            <div key={item.title} className="pt-5 border-t border-hairline space-y-2.5">
-              <h2 className="text-lg font-semibold tracking-[-0.015em] text-ink">{item.title}</h2>
+            <div key={item.num} className="pt-6 border-t border-hairline space-y-3">
+              <span className="font-mono text-xs font-bold text-vortx-red block">{item.num}</span>
+              <h2 className="font-display text-xl font-black uppercase tracking-tight text-ink">
+                {item.title}
+              </h2>
               <p className="text-sm text-ink-secondary leading-relaxed">{item.body}</p>
             </div>
           ))}
@@ -168,7 +187,7 @@ export default function AboutPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSizeChart(tab.id)}
-                className={`px-4 py-2 rounded-lg border text-xs sm:text-sm font-medium transition-colors ${
+                className={`px-4 py-2.5 rounded-md border font-mono text-2xs font-bold uppercase tracking-widest transition-colors ${
                   activeSizeChart === tab.id
                     ? 'border-ink bg-ink text-surface'
                     : 'border-hairline bg-surface text-ink-secondary hover:text-ink hover:border-ink/40'
@@ -182,18 +201,18 @@ export default function AboutPage() {
           <div className="rounded-xl border border-hairline bg-surface p-6 sm:p-8 space-y-5">
             <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
               <div>
-                <h3 className="text-base sm:text-lg font-semibold text-ink">
+                <h3 className="font-display text-lg font-black uppercase tracking-tight text-ink">
                   {currentChart.title}
                 </h3>
-                <p className="text-xs text-ink-secondary mt-0.5">{currentChart.subtitle}</p>
+                <p className="font-mono text-xs text-ink-secondary mt-0.5">{currentChart.subtitle}</p>
               </div>
               <Ruler className="w-5 h-5 text-ink-secondary flex-shrink-0" />
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-center text-xs sm:text-sm tabular-nums">
+              <table className="w-full text-center text-xs sm:text-sm font-mono">
                 <thead>
-                  <tr className="border-b border-hairline text-ink-secondary">
+                  <tr className="border-b border-hairline text-ink-secondary uppercase">
                     {currentChart.columns.map((col, idx) => (
                       <th
                         key={col}

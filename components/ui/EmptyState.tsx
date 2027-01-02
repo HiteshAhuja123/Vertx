@@ -26,7 +26,7 @@ export function EmptyState({
     >
       {icon && <div className="text-ink-secondary/60">{icon}</div>}
       <div className="space-y-1.5 max-w-sm">
-        <h3 className="text-base sm:text-lg font-semibold text-ink tracking-[-0.01em]">
+        <h3 className="font-display text-base sm:text-lg font-black uppercase tracking-wide text-ink">
           {title}
         </h3>
         {description && (

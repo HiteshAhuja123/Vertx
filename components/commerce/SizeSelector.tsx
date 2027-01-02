@@ -27,14 +27,14 @@ export function SizeSelector({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-ink-secondary">
-          Size {selected ? <span className="text-ink font-semibold ml-1">{selected}</span> : null}
+        <span className="font-mono text-2xs font-semibold tracking-[0.18em] text-vortx-gray uppercase">
+          Size {selected ? <span className="text-vortx-white ml-1">— {selected}</span> : null}
         </span>
         {onOpenSizeGuide && (
           <button
             type="button"
             onClick={onOpenSizeGuide}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink transition-colors underline underline-offset-4 decoration-hairline hover:decoration-ink"
+            className="inline-flex items-center gap-1.5 text-xs font-sans font-medium text-vortx-gray hover:text-vortx-white transition-colors underline underline-offset-4 decoration-vortx-gray-light hover:decoration-vortx-white"
           >
             <Ruler className="w-3.5 h-3.5" />
             <span>Size Guide</span>
@@ -54,12 +54,12 @@ export function SizeSelector({
               aria-checked={isSelected}
               aria-disabled={isDisabled}
               onClick={() => onSelect(opt.size)}
-              className={`relative h-11 rounded-lg border text-sm font-medium transition-all duration-150 flex items-center justify-center ${
+              className={`relative h-12 rounded-md border font-mono text-xs font-bold tracking-wider transition-all duration-150 flex items-center justify-center ${
                 isSelected
-                  ? 'border-ink bg-ink text-surface'
+                  ? 'border-vortx-white bg-vortx-white text-vortx-black'
                   : isDisabled
-                  ? 'border-hairline text-ink-secondary/45 bg-muted/50 line-through'
-                  : 'border-hairline bg-surface text-ink hover:border-ink/45'
+                  ? 'border-vortx-gray-light/60 text-vortx-gray/40 bg-vortx-dark/40 line-through'
+                  : 'border-vortx-gray-light bg-vortx-dark text-vortx-white hover:border-vortx-white'
               }`}
             >
               {opt.size}

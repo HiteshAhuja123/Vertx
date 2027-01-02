@@ -5,6 +5,7 @@ import './globals.css';
 import { StoreProvider } from '@/components/StoreContext';
 import { MotionProvider } from '@/components/ui/Motion';
 import { ProductLoaderOverlay } from '@/components/ProductLoaderOverlay';
+import { CartDrawer } from '@/components/commerce/CartDrawer';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { BUSINESS } from '@/lib/business';
@@ -86,6 +87,7 @@ export default function RootLayout({
             </Suspense>
             <main className="flex-grow flex flex-col">{children}</main>
             <Footer />
+            <CartDrawer />
           </StoreProvider>
         </MotionProvider>
       </body>

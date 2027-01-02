@@ -135,10 +135,10 @@ function ProfilePageContent() {
       <section className="border-b border-hairline bg-surface py-10 sm:py-12">
         <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-5">
           <div className="space-y-1">
-            <p className="text-xs font-medium tracking-[0.08em] uppercase text-ink-secondary">
-              Account
+            <p className="font-mono text-2xs font-semibold tracking-[0.22em] uppercase text-ink-secondary">
+              Athlete Account
             </p>
-            <h1 className="text-2xl sm:text-4xl font-semibold tracking-[-0.02em] text-ink">
+            <h1 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-ink">
               {user.fullName || 'My Account'}
             </h1>
             <p className="text-sm text-ink-secondary">{user.email}</p>

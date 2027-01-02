@@ -11,20 +11,20 @@ interface LogoProps {
 
 export function Logo({
   size = 'sm',
-  tagline = 'For warriors, not watchers.',
-  showTagline = false,
+  tagline = 'FOR WARRIORS, NOT WATCHERS.',
+  showTagline = true,
   hideTaglineOnMobile = false,
   className = '',
 }: LogoProps) {
   const wordmark =
     size === 'md'
-      ? 'text-lg sm:text-xl tracking-[0.2em]'
-      : 'text-base sm:text-[17px] tracking-[0.18em]';
+      ? 'text-xl sm:text-2xl tracking-[0.24em]'
+      : 'text-base sm:text-xl tracking-[0.22em]';
 
   return (
     <Link
       href="/"
-      className={`group inline-flex items-center gap-2 sm:gap-2.5 min-w-0 flex-shrink-0 ${className}`}
+      className={`group inline-flex items-center gap-2 sm:gap-3 min-w-0 flex-shrink-0 ${className}`}
     >
       <Image
         src="/logo-mark.png"
@@ -34,16 +34,16 @@ export function Logo({
         priority
         style={{ width: 'auto' }}
         className={`${
-          size === 'md' ? 'h-7 sm:h-8' : 'h-5 sm:h-6'
-        } object-contain flex-shrink-0 transition-opacity duration-200 group-hover:opacity-85`}
+          size === 'md' ? 'h-8 sm:h-9' : 'h-6 sm:h-7'
+        } object-contain flex-shrink-0 transition-transform duration-300 group-hover:scale-105`}
       />
       <div className="flex flex-col justify-center leading-none min-w-0">
-        <span className={`font-sans font-bold text-ink transition-colors ${wordmark}`}>
+        <span className={`font-display font-black text-vortx-white transition-colors ${wordmark}`}>
           VORTX
         </span>
         {showTagline && (
           <span
-            className={`text-[11px] font-normal tracking-[0.02em] text-ink-secondary mt-1 whitespace-nowrap ${
+            className={`font-mono text-[9px] sm:text-3xs font-medium tracking-[0.14em] text-vortx-gray mt-1 whitespace-nowrap ${
               hideTaglineOnMobile ? 'hidden sm:block' : 'block'
             }`}
           >
