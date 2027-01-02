@@ -308,20 +308,22 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                         ? `Play product video ${idx + 1}`
                         : `View image ${idx + 1} of ${mediaItems.length}`
                     }
-                    className={`relative w-16 h-20 sm:w-20 sm:h-24 flex-shrink-0 rounded-md bg-vortx-dark border overflow-hidden transition ${activeImageIndex === idx
+                    className={`relative w-16 h-20 sm:w-20 sm:h-24 flex-shrink-0 rounded-md bg-vortx-dark border overflow-hidden transition ${
+                      activeImageIndex === idx
                         ? 'border-vortx-white opacity-100'
                         : 'border-vortx-gray-light opacity-55 hover:opacity-95'
-                      }`}
+                    }`}
                   >
                     <Image
                       src={media.type === 'video' ? media.poster || images[0] : media.src}
                       alt={`${product.name} view ${idx + 1}`}
                       fill
                       sizes="80px"
-                      className={`object-cover object-top ${media.type === 'video'
+                      className={`object-cover object-top ${
+                        media.type === 'video'
                           ? 'contrast-[1.25] saturate-[1.3] brightness-[0.9]'
                           : ''
-                        }`}
+                      }`}
                     />
                     {media.type === 'video' && (
                       <span className="absolute inset-0 flex items-center justify-center bg-black/35">
@@ -340,8 +342,9 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                 ref={containerRef}
                 onMouseMove={isVideoActive ? undefined : handleMouseMove}
                 onMouseLeave={isVideoActive ? undefined : handleMouseLeave}
-                className={`relative aspect-[4/5] w-full rounded-xl border border-vortx-gray-light overflow-hidden group ${isVideoActive ? '' : 'lg:cursor-zoom-in'
-                  } ${studioPng ? 'bg-[#151518]' : 'bg-vortx-gray-dark'}`}
+                className={`relative aspect-[4/5] w-full rounded-xl border border-vortx-gray-light overflow-hidden group ${
+                  isVideoActive ? '' : 'lg:cursor-zoom-in'
+                } ${studioPng ? 'bg-[#151518]' : 'bg-vortx-gray-dark'}`}
               >
                 <div ref={emblaRef} className="w-full h-full overflow-hidden">
                   <div className="flex h-full">
@@ -351,8 +354,9 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                       return (
                         <div
                           key={`${media.src}-${idx}`}
-                          className={`relative flex-[0_0_100%] min-w-0 h-full overflow-hidden ${itemIsStudio ? 'bg-[#151518]' : 'bg-vortx-gray-dark'
-                            }`}
+                          className={`relative flex-[0_0_100%] min-w-0 h-full overflow-hidden ${
+                            itemIsStudio ? 'bg-[#151518]' : 'bg-vortx-gray-dark'
+                          }`}
                         >
                           <div
                             ref={(el) => {
@@ -469,20 +473,22 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                       type="button"
                       onClick={() => setIsPreOrder(false)}
                       disabled={!product.is_in_stock}
-                      className={`px-3.5 py-1.5 rounded font-mono text-2xs font-semibold uppercase tracking-widest transition ${!isPreOrder && product.is_in_stock
+                      className={`px-3.5 py-1.5 rounded font-mono text-2xs font-semibold uppercase tracking-widest transition ${
+                        !isPreOrder && product.is_in_stock
                           ? 'bg-vortx-white text-vortx-black'
                           : 'text-vortx-gray hover:text-vortx-white disabled:opacity-40'
-                        }`}
+                      }`}
                     >
                       In Stock
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsPreOrder(true)}
-                      className={`px-3.5 py-1.5 rounded font-mono text-2xs font-semibold uppercase tracking-widest transition ${isPreOrder
+                      className={`px-3.5 py-1.5 rounded font-mono text-2xs font-semibold uppercase tracking-widest transition ${
+                        isPreOrder
                           ? 'bg-vortx-white text-vortx-black'
                           : 'text-vortx-gray hover:text-vortx-white'
-                        }`}
+                      }`}
                     >
                       Pre-Order
                     </button>
@@ -512,10 +518,11 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                         key={color}
                         type="button"
                         onClick={() => handleSelectColor(color)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md border font-mono text-2xs font-semibold uppercase tracking-wider transition ${active
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md border font-mono text-2xs font-semibold uppercase tracking-wider transition ${
+                          active
                             ? 'border-vortx-white bg-vortx-white/10 text-vortx-white'
                             : 'border-vortx-gray-light bg-vortx-dark text-vortx-gray hover:border-vortx-white/50 hover:text-vortx-white'
-                          }`}
+                        }`}
                       >
                         <span
                           className="w-3 h-3 rounded-full border border-vortx-white/30 flex-shrink-0"
@@ -543,12 +550,13 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
             {/* Availability Status */}
             <div className="flex items-center gap-2 text-xs font-mono text-vortx-gray">
               <span
-                className={`w-2 h-2 rounded-full ${isOutOfStock
+                className={`w-2 h-2 rounded-full ${
+                  isOutOfStock
                     ? 'bg-vortx-red'
                     : isPreOrder
                       ? 'bg-vortx-white'
                       : 'bg-vortx-success'
-                  }`}
+                }`}
               />
               {isOutOfStock ? (
                 <span className="text-vortx-red uppercase tracking-wider font-semibold">
@@ -559,10 +567,10 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                   Pre-order reservation
                   {product.pre_order_date
                     ? ` · Ships ${new Date(product.pre_order_date).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}`
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}`
                     : ''}
                 </span>
               ) : stockAvailable <= 5 ? (
@@ -612,10 +620,11 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                 type="button"
                 onClick={handleWishlist}
                 aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                className={`w-12 h-12 rounded-md border flex items-center justify-center flex-shrink-0 transition ${wishlisted
+                className={`w-12 h-12 rounded-md border flex items-center justify-center flex-shrink-0 transition ${
+                  wishlisted
                     ? 'border-vortx-red bg-vortx-red text-white'
                     : 'border-vortx-gray-light bg-vortx-dark text-vortx-white hover:border-vortx-white'
-                  }`}
+                }`}
               >
                 <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
               </button>
@@ -653,10 +662,11 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                     role="tab"
                     aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative pb-3 font-mono text-2xs font-bold uppercase tracking-[0.18em] transition-colors ${activeTab === tab.id
+                    className={`relative pb-3 font-mono text-2xs font-bold uppercase tracking-[0.18em] transition-colors ${
+                      activeTab === tab.id
                         ? 'text-vortx-white'
                         : 'text-vortx-gray hover:text-vortx-white'
-                      }`}
+                    }`}
                   >
                     {tab.label}
                     {activeTab === tab.id && (
