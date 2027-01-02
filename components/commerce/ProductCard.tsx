@@ -277,8 +277,8 @@ export function ProductCard({
       </div>
 
       {/* Crisp Editorial Metadata Below Image */}
-      <Link href={href} className="pt-3 flex-1 flex flex-col justify-between gap-2 min-w-0">
-        <div className="space-y-1 min-w-0">
+      <Link href={href} className="pt-3.5 sm:pt-4 flex-1 flex flex-col justify-between gap-2.5 min-w-0">
+        <div className="space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-3xs uppercase tracking-[0.14em] text-vortx-gray truncate">
               {subtitleLabel}
@@ -303,7 +303,7 @@ export function ProductCard({
         </div>
 
         {/* High-Contrast Price + Discount Strip */}
-        <div className="flex items-center justify-between gap-2 flex-wrap font-mono pt-0.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap font-mono pt-1">
           <div className="flex items-baseline gap-2">
             <span className="text-sm font-bold text-vortx-white">
               {formatPrice(product.price)}

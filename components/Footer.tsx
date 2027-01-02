@@ -58,8 +58,8 @@ export default function Footer() {
 
   return (
     <footer className="bg-vortx-dark border-t border-vortx-gray-light text-vortx-white font-sans mt-auto">
-      <div className="vortx-container py-14 sm:py-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 sm:pb-14 border-b border-vortx-gray-light">
+      <div className="vortx-container py-16 sm:py-24">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-12 sm:gap-10 pb-14 sm:pb-16 border-b border-vortx-gray-light">
           <div className="sm:col-span-2 lg:col-span-4 space-y-5">
             <Logo size="md" showTagline tagline="FOR WARRIORS, NOT WATCHERS." />
             <p className="text-sm text-vortx-gray leading-relaxed max-w-sm">

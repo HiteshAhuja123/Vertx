@@ -94,9 +94,9 @@ export default function AboutPage() {
   return (
     <div className="bg-canvas min-h-screen text-ink">
       {/* 1. EDITORIAL BRAND HERO */}
-      <section className="py-12 sm:py-16 lg:py-20 border-b border-hairline bg-surface">
+      <section className="py-16 sm:py-22 lg:py-24 border-b border-hairline bg-surface">
         <div className="vortx-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-6 space-y-6 max-w-xl">
               <div className="inline-flex items-center gap-2.5">
                 <span className="w-2 h-2 bg-vortx-red" />
@@ -142,8 +142,8 @@ export default function AboutPage() {
       </section>
 
       {/* 2. BRAND PILLARS */}
-      <section className="py-14 sm:py-20 border-b border-hairline">
-        <div className="vortx-container grid grid-cols-1 md:grid-cols-3 gap-10">
+      <section className="py-20 sm:py-24 border-b border-hairline">
+        <div className="vortx-container grid grid-cols-1 md:grid-cols-3 gap-12 sm:gap-10">
           {[
             {
               num: '01',
@@ -173,8 +173,8 @@ export default function AboutPage() {
       </section>
 
       {/* 3. GARMENT SIZE GUIDE */}
-      <section id="size-guide" className="py-14 sm:py-20 border-b border-hairline scroll-mt-24">
-        <div className="vortx-container max-w-4xl space-y-8">
+      <section id="size-guide" className="py-20 sm:py-24 border-b border-hairline scroll-mt-24">
+        <div className="vortx-container max-w-4xl space-y-10">
           <SectionHeader
             eyebrow="Measurements"
             title="Size Guide"
@@ -255,8 +255,8 @@ export default function AboutPage() {
       </section>
 
       {/* 4. FAQ ACCORDION */}
-      <section id="faq" className="py-14 sm:py-20 border-b border-hairline scroll-mt-24">
-        <div className="vortx-container max-w-4xl space-y-8">
+      <section id="faq" className="py-20 sm:py-24 border-b border-hairline scroll-mt-24">
+        <div className="vortx-container max-w-4xl space-y-10">
           <SectionHeader eyebrow="Support" title="Frequently Asked Questions" />
 
           <div className="divide-y divide-hairline border-y border-hairline">
@@ -300,7 +300,7 @@ export default function AboutPage() {
       </section>
 
       {/* 5. CONTACT & SUPPORT */}
-      <section id="contact" className="py-14 sm:py-20 bg-surface scroll-mt-24">
+      <section id="contact" className="py-20 sm:py-24 bg-surface scroll-mt-24">
         <div className="vortx-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
             <div className="lg:col-span-5 space-y-8">

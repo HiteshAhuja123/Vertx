@@ -105,27 +105,27 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Container rhythm */
+/* Generous luxury container rhythm (20px mobile, 36px tablet, 48px desktop) */
 .vortx-container {
   width: 100%;
   max-width: 1400px;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1rem;
-  padding-right: 1rem;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
 }
 
 @media (min-width: 640px) {
   .vortx-container {
-    padding-left: 2rem;
-    padding-right: 2rem;
+    padding-left: 2.25rem;
+    padding-right: 2.25rem;
   }
 }
 
 @media (min-width: 1024px) {
   .vortx-container {
-    padding-left: 2.5rem;
-    padding-right: 2.5rem;
+    padding-left: 3rem;
+    padding-right: 3rem;
   }
 }
 

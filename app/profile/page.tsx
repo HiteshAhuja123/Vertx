@@ -132,8 +132,8 @@ function ProfilePageContent() {
 
   return (
     <div className="bg-canvas min-h-screen text-ink pb-20">
-      <section className="border-b border-hairline bg-surface py-10 sm:py-12">
-        <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+      <section className="border-b border-hairline bg-surface py-12 sm:py-14">
+        <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="space-y-1">
             <p className="font-mono text-2xs font-semibold tracking-[0.22em] uppercase text-ink-secondary">
               Athlete Account

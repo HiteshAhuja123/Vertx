@@ -131,8 +131,8 @@ function AuthPortalContent() {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center py-12 sm:py-20 px-4 sm:px-6 bg-canvas">
-      <div className="w-full max-w-md rounded-xl border border-hairline bg-surface p-6 sm:p-10 space-y-6">
+    <div className="flex-1 flex items-center justify-center py-16 sm:py-24 px-5 sm:px-6 bg-canvas">
+      <div className="w-full max-w-md rounded-xl border border-hairline bg-surface p-7 sm:p-10 space-y-7">
         <div className="space-y-1.5 text-center">
           <p className="font-mono text-2xs font-semibold tracking-[0.22em] uppercase text-vortx-red">
             VORTX Athlete Portal

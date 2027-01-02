@@ -265,11 +265,11 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
   };
 
   return (
-    <div className="bg-vortx-black min-h-screen text-vortx-white pb-28 sm:pb-20">
-      <div className="vortx-container pt-5 sm:pt-10">
+    <div className="bg-vortx-black min-h-screen text-vortx-white pb-32 sm:pb-24">
+      <div className="vortx-container pt-7 sm:pt-12">
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 font-mono text-2xs uppercase tracking-[0.16em] text-vortx-gray mb-5 sm:mb-8"
+          className="flex flex-wrap items-center gap-2 font-mono text-2xs uppercase tracking-[0.16em] text-vortx-gray mb-6 sm:mb-9"
         >
           <Link href="/" className="hover:text-vortx-white transition">
             Home
@@ -293,9 +293,9 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
           <span className="text-vortx-white font-semibold truncate">{product.name}</span>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* LEFT: GALLERY (7/12) */}
-          <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 lg:sticky lg:top-28">
+          <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-4 sm:gap-5 lg:sticky lg:top-28">
             {mediaItems.length > 1 && (
               <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[680px] pb-1 sm:pb-0 sm:w-20 flex-shrink-0 no-scrollbar">
                 {mediaItems.map((media, idx) => (
@@ -431,8 +431,8 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
           </div>
 
           {/* RIGHT: SPECIFICATION & PURCHASE PANEL (5/12) */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-3 border-b border-vortx-gray-light pb-6">
+          <div className="lg:col-span-5 space-y-7 sm:space-y-8">
+            <div className="space-y-3.5 border-b border-vortx-gray-light pb-7">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-mono text-2xs uppercase tracking-[0.2em] text-vortx-gray">
                   {[product.category?.replace('-', ' '), product.gender]
@@ -582,13 +582,29 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
               )}
             </div>
 
-            {/* Quantity + Add to Bag + Wishlist */}
-            <div className="flex items-stretch gap-2.5 pt-1">
-              <QuantitySelector
-                value={qty}
-                onChange={setQty}
-                max={isPreOrder ? 10 : Math.max(1, stockAvailable)}
-              />
+            {/* Quantity + Add to Bag + Wishlist (Uncluttered stacked layout on mobile, single row on desktop) */}
+            <div className="flex flex-col sm:flex-row sm:items-stretch gap-3 pt-1">
+              <div className="flex items-stretch gap-3 sm:contents">
+                <QuantitySelector
+                  value={qty}
+                  onChange={setQty}
+                  max={isPreOrder ? 10 : Math.max(1, stockAvailable)}
+                  className="sm:order-1"
+                />
+                <button
+                  type="button"
+                  onClick={handleWishlist}
+                  aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  className={`flex-1 sm:flex-none sm:w-12 sm:order-3 h-12 px-4 sm:px-0 rounded-md border inline-flex items-center justify-center gap-2 font-mono text-2xs uppercase tracking-wider flex-shrink-0 transition ${
+                    wishlisted
+                      ? 'border-vortx-red bg-vortx-red text-white'
+                      : 'border-vortx-gray-light bg-vortx-dark text-vortx-white hover:border-vortx-white'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
+                  <span className="sm:hidden">{wishlisted ? 'Saved' : 'Save'}</span>
+                </button>
+              </div>
               <Button
                 type="button"
                 variant="primary"
@@ -596,7 +612,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                 fullWidth
                 disabled={isOutOfStock}
                 onClick={handleAddToCart}
-                className="flex-1"
+                className="sm:flex-1 sm:order-2 whitespace-nowrap"
               >
                 {justAdded ? (
                   <>
@@ -616,31 +632,19 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
                   </>
                 )}
               </Button>
-              <button
-                type="button"
-                onClick={handleWishlist}
-                aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                className={`w-12 h-12 rounded-md border flex items-center justify-center flex-shrink-0 transition ${
-                  wishlisted
-                    ? 'border-vortx-red bg-vortx-red text-white'
-                    : 'border-vortx-gray-light bg-vortx-dark text-vortx-white hover:border-vortx-white'
-                }`}
-              >
-                <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
-              </button>
             </div>
 
-            {/* Assurance Row */}
-            <div className="grid grid-cols-3 gap-3 py-4 border-y border-vortx-gray-light font-mono text-3xs uppercase tracking-wider text-vortx-gray">
-              <div className="flex items-center gap-2">
+            {/* Assurance Row — Clean vertical stack on mobile, 3-col on desktop */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-3 py-5 border-y border-vortx-gray-light font-mono text-2xs sm:text-3xs uppercase tracking-wider text-vortx-gray">
+              <div className="flex items-center gap-2.5">
                 <Truck className="w-4 h-4 text-vortx-white flex-shrink-0" />
-                <span>Free above ₹{BUSINESS.freeShippingAbove.toLocaleString('en-IN')}</span>
+                <span>Free shipping above ₹{BUSINESS.freeShippingAbove.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <RotateCcw className="w-4 h-4 text-vortx-white flex-shrink-0" />
-                <span>{BUSINESS.returnWindowDays}-day returns</span>
+                <span>{BUSINESS.returnWindowDays}-day easy returns</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-vortx-white flex-shrink-0" />
                 <span>Razorpay &amp; COD</span>
               </div>
@@ -735,7 +739,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
 
         {/* Related Products */}
         {relatedItems.length > 0 && (
-          <section className="mt-20 pt-14 border-t border-vortx-gray-light space-y-8">
+          <section className="mt-24 pt-16 border-t border-vortx-gray-light space-y-10">
             <div className="flex items-end justify-between">
               <h2 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-vortx-white">
                 Complete The Kit
@@ -748,7 +752,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-7">
               {relatedItems.map((item) => (
                 <ProductCard key={item.id} product={item} />
               ))}
@@ -758,7 +762,7 @@ export default function ProductClient({ initialProduct }: ProductClientProps) {
       </div>
 
       {/* Mobile Sticky Add-to-Bag Bar */}
-      <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-vortx-dark/95 backdrop-blur-md border-t border-vortx-gray-light px-4 py-3 flex items-center justify-between gap-3">
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-vortx-dark/95 backdrop-blur-md border-t border-vortx-gray-light px-5 py-3.5 flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="font-sans text-xs font-bold uppercase text-vortx-white truncate">
             {product.name}

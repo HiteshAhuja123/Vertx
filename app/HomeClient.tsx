@@ -185,8 +185,8 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
                 <div className="absolute inset-0 bg-gradient-to-r from-[#09090b]/90 via-[#09090b]/45 to-transparent" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#09090b]/85 via-transparent to-[#09090b]/20" />
 
-                <div className="vortx-container relative z-10 py-14 sm:py-20 lg:py-24">
-                  <div className="max-w-2xl space-y-5 sm:space-y-6">
+                <div className="vortx-container relative z-10 pt-24 pb-16 sm:py-24 lg:py-28">
+                  <div className="max-w-2xl space-y-6 sm:space-y-7">
                     <div className="inline-flex items-center gap-2.5">
                       <span className="w-2 h-2 bg-vortx-red" />
                       <span className="font-mono text-2xs sm:text-xs font-semibold uppercase tracking-[0.24em] text-white/85">
@@ -194,27 +194,27 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
                       </span>
                     </div>
 
-                    <h1 className="font-display text-5xl sm:text-6xl lg:text-[5.25rem] font-black uppercase tracking-tight leading-[0.94] text-white">
+                    <h1 className="font-display text-[2.75rem] sm:text-6xl lg:text-[5.25rem] font-black uppercase tracking-tight leading-[0.95] text-white">
                       {slide.headlineTop}
                       <br />
                       {slide.headlineBottom}
                     </h1>
 
-                    <p className="text-sm sm:text-base lg:text-lg text-white/80 max-w-lg leading-relaxed">
+                    <p className="text-sm sm:text-base lg:text-lg text-white/82 max-w-lg leading-relaxed">
                       {slide.copy}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 pt-2">
                       <Link
                         href={slide.primaryCta.href}
-                        className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-7 rounded-md bg-white text-[#09090b] hover:bg-white/90 font-sans text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] transition"
+                        className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-4 sm:px-7 rounded-md bg-white text-[#09090b] hover:bg-white/90 font-sans text-2xs sm:text-[13px] font-bold uppercase tracking-[0.14em] transition whitespace-nowrap"
                       >
                         <span>{slide.primaryCta.label}</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
                       </Link>
                       <Link
                         href={slide.secondaryCta.href}
-                        className="inline-flex items-center justify-center h-12 sm:h-13 px-7 rounded-md border border-white/35 bg-white/10 hover:bg-white hover:text-[#09090b] text-white backdrop-blur-xs font-sans text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] transition"
+                        className="inline-flex items-center justify-center h-12 sm:h-13 px-4 sm:px-7 rounded-md border border-white/35 bg-white/10 hover:bg-white hover:text-[#09090b] text-white backdrop-blur-xs font-sans text-2xs sm:text-[13px] font-bold uppercase tracking-[0.14em] transition whitespace-nowrap"
                       >
                         {slide.secondaryCta.label}
                       </Link>
@@ -268,7 +268,7 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
 
       {/* TRUST STRIP */}
       <section className="border-b border-vortx-gray-light bg-vortx-dark">
-        <div className="vortx-container py-5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="vortx-container py-7 sm:py-6 grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-5 sm:gap-6">
           {[
             { icon: Package, label: `${BUSINESS.dispatchDays} Dispatch` },
             {
@@ -295,8 +295,8 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
       </section>
 
       {/* SECTION 2 — NEW DROP (FUAARK-INSPIRED 4-COLUMN GRID WITH INSTANT SIZE QUICK ADD) */}
-      <section className="py-16 sm:py-22">
-        <div className="vortx-container space-y-10">
+      <section className="py-20 sm:py-24 lg:py-28">
+        <div className="vortx-container space-y-10 sm:space-y-12">
           <SectionHeader
             eyebrow="DROP 01 · LATEST ARRIVALS"
             title="New Drop"
@@ -313,7 +313,7 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
               action={{ label: 'Browse Shop', href: '/shop' }}
             />
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12">
               {newDropProducts.map((product, idx) => (
                 <ProductCard key={product.id} product={product} priority={idx < 2} />
               ))}
@@ -323,15 +323,15 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
       </section>
 
       {/* SECTION 3 — SUPPX-INSPIRED ASYMMETRIC BENTO CATEGORY GRID */}
-      <section className="py-14 sm:py-20 border-t border-vortx-gray-light bg-vortx-dark/40">
-        <div className="vortx-container space-y-10">
+      <section className="py-20 sm:py-24 lg:py-28 border-t border-vortx-gray-light bg-vortx-dark/40">
+        <div className="vortx-container space-y-10 sm:space-y-12">
           <SectionHeader
             eyebrow="SILHOUETTES"
             title="Shop By Category"
             action={{ label: 'View All', href: '/shop' }}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 sm:gap-6">
             {/* Tall Left: Oversized Tees */}
             <Link
               href="/shop?category=tops"
@@ -431,8 +431,8 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
       </section>
 
       {/* SECTION 4 — IN MOTION CAMPAIGN REELS */}
-      <section className="py-16 sm:py-22 border-t border-vortx-gray-light">
-        <div className="vortx-container space-y-10">
+      <section className="py-20 sm:py-24 lg:py-28 border-t border-vortx-gray-light">
+        <div className="vortx-container space-y-10 sm:space-y-12">
           <SectionHeader
             eyebrow="CAMPAIGN FILM · DROP 01"
             title="Engineered In Motion"
@@ -440,7 +440,7 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
             action={{ label: 'Explore Catalog', href: '/shop' }}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
             {CAMPAIGN_REELS.map((reel) => (
               <div
                 key={reel.index}
@@ -479,9 +479,9 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
       </section>
 
       {/* SECTION 5 — BRAND STORY / PERFORMANCE PHILOSOPHY */}
-      <section className="py-16 sm:py-24 border-t border-vortx-gray-light bg-vortx-dark/40">
+      <section className="py-20 sm:py-24 lg:py-28 border-t border-vortx-gray-light bg-vortx-dark/40">
         <div className="vortx-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-6">
               <div className="relative aspect-[4/5] max-h-[600px] w-full rounded-xl overflow-hidden border border-vortx-gray-light bg-vortx-gray-dark">
                 <AmbientVideo
@@ -557,9 +557,9 @@ export default function HomeClient({ initialProducts }: HomeClientProps) {
       </section>
 
       {/* SECTION 6 — FINAL SHOPPING CTA */}
-      <section className="py-16 sm:py-22 border-t border-vortx-gray-light">
+      <section className="py-20 sm:py-24 lg:py-28 border-t border-vortx-gray-light">
         <div className="vortx-container">
-          <div className="rounded-xl border border-vortx-gray-light bg-vortx-dark px-6 py-14 sm:px-14 sm:py-20 text-center flex flex-col items-center space-y-5">
+          <div className="rounded-xl border border-vortx-gray-light bg-vortx-dark px-7 py-16 sm:px-14 sm:py-20 text-center flex flex-col items-center space-y-6">
             <span className="font-mono text-2xs uppercase tracking-[0.24em] text-vortx-red font-semibold">
               TRAIN HARD. WEAR VORTX.
             </span>

@@ -110,7 +110,7 @@ export default function Navbar() {
         </div>
 
         {/* Primary Athletic Header Bar */}
-        <div className="vortx-container h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+        <div className="vortx-container h-[68px] sm:h-[76px] flex items-center justify-between gap-3 sm:gap-5">
           {/* Left: Mobile Trigger + Brand */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
@@ -160,7 +160,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right: Search, Account, Light/Dark Toggle, Cart */}
-          <div className="flex items-center gap-0.5 sm:gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <Link
               href="/shop?focus=search"
               aria-label="Search catalog"

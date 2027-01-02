@@ -309,7 +309,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="bg-canvas min-h-screen text-ink pb-20">
-      <section className="border-b border-hairline bg-surface py-8 sm:py-10">
+      <section className="border-b border-hairline bg-surface py-10 sm:py-12">
         <div className="vortx-container flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <Link
@@ -334,10 +334,10 @@ export default function CheckoutPage() {
         </div>
       </section>
 
-      <div className="vortx-container pt-8 sm:pt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 items-start">
+      <div className="vortx-container pt-10 sm:pt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-start">
           {/* LEFT: ADDRESS & PAYMENT */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-8">
             <section className="p-6 sm:p-8 rounded-xl border border-hairline bg-surface space-y-6">
               <div className="flex items-center justify-between gap-4 border-b border-hairline pb-4">
                 <div>
